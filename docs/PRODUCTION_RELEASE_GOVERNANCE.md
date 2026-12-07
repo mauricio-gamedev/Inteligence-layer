@@ -1,6 +1,6 @@
 # Production Release Governance
 
-This phase adds a fail-closed release gate to the production deployment workflow. It does not change the Worker runtime, secrets, Cloudflare resources, or deployed service.
+This phase adds a fail-closed release gate to the production deployment workflow. It does not change the Worker runtime, Cloudflare resources, or deployed service.
 
 ## Required GitHub configuration
 
@@ -23,7 +23,22 @@ The deployment preflight queries the classic branch-protection API and fails clo
 
 For a solo-maintained repository, a required PR does not require an approval from a second person. Do not configure an impossible reviewer count unless another eligible reviewer is available.
 
-### 2. Create the `production` environment
+### 2. Add a read-only governance token
+
+The branch-protection API requires repository **Administration: Read-only** permission. The built-in Actions `GITHUB_TOKEN` does not offer that permission as a workflow permission, so the preflight uses a separate fine-grained personal access token.
+
+Create a fine-grained token with:
+- Repository access limited to **Inteligence-layer** only.
+- Repository permissions: **Administration — Read-only**.
+- No write permissions.
+
+Save it in **Settings → Secrets and variables → Actions** as:
+
+`GOVERNANCE_READ_TOKEN`
+
+This token is used only for the read-only branch-protection API request. Never paste it into chat, source files, workflow logs, or pull-request comments. The workflow intentionally blocks deployment when the secret is missing or cannot read the protection settings.
+
+### 3. Create the `production` environment
 
 Open **Settings → Environments → New environment**, create it with the exact name:
 
@@ -36,7 +51,7 @@ Configure:
 
 The deployment preflight checks that the environment exists and has a non-empty `required_reviewers` protection rule. The actual deploy job also references `environment: production`, so GitHub pauses the job for its configured approval before any Cloudflare deployment step can run.
 
-### 3. Keep deployment credentials scoped
+### 4. Keep deployment credentials scoped
 
 Retain the existing Actions secrets and repository variable:
 - `CLOUDFLARE_API_TOKEN`
@@ -49,7 +64,7 @@ Do not put credentials in workflow YAML, repository files, logs, or pull-request
 ## Workflow release sequence
 
 1. A push to `main` matching deployment paths, or a manual dispatch from `main`, starts the workflow.
-2. `verify-release-governance` verifies classic branch protection and the production required-reviewer rule using the GitHub API.
+2. `verify-release-governance` verifies classic branch protection with `GOVERNANCE_READ_TOKEN` and the production required-reviewer rule with the built-in read-only `GITHUB_TOKEN`.
 3. If either control is missing, inaccessible, or malformed, the workflow fails before reaching the deployment job.
 4. If preflight passes, GitHub's `production` environment approval gate pauses the deploy job.
 5. Only after approval does the job validate Cloudflare configuration, install dependencies, dry-run the Worker, apply remote D1 migrations, deploy, and run the remote smoke test.
@@ -58,7 +73,7 @@ A GitHub Actions environment approval is a human authorization gate; it does not
 
 ## Validation and limitations
 
-- CI tests validate the workflow contract and source syntax. They do not prove that GitHub repository settings are configured.
+- CI tests validate the workflow contract and source syntax. They do not prove that GitHub repository settings or secrets are configured.
 - The live preflight validates the actual settings at workflow runtime and intentionally fails closed if it cannot read them.
-- Do not merge this change until CI passes and the repository owner has configured and independently verified both protections.
-- This PR does not modify GitHub Settings, create the environment, change branch rules, merge itself, or run a production deployment.
+- Do not merge this change until CI passes and the repository owner has configured and independently verified both protections and the governance token.
+- This PR does not modify GitHub Settings, create the token or environment, change branch rules, merge itself, or run a production deployment.
