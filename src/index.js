@@ -383,9 +383,8 @@ function createServer(env) {
         bindings.push(category);
       }
       if (query) {
-        filters.push("(lesson LIKE ? OR trigger_context LIKE ? OR preventive_action LIKE ? OR tags LIKE ?)");
-        const term = "%" + query + "%";
-        bindings.push(term, term, term, term);
+        filters.push("(instr(lower(lesson), lower(?)) > 0 OR instr(lower(trigger_context), lower(?)) > 0 OR instr(lower(preventive_action), lower(?)) > 0 OR instr(lower(tags), lower(?)) > 0)");
+        bindings.push(query, query, query, query);
       }
 
       const where = filters.length ? "WHERE " + filters.join(" AND ") : "";
