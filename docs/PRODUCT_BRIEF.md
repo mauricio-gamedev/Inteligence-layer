@@ -22,8 +22,10 @@ Provide a quality-engineering companion that improves requirement fidelity, impl
 9. Store reusable lessons only when persistence is configured and content is safe.
 
 ## MVP scope
-- Structured project contracts and requirement-to-plan traceability.\n- Bilingual deterministic requirement-quality analysis with explicit heuristic limitations.
-- Rule-based scanning of added diff lines with new-file line locations.\n- Advanced source/sink risk heuristics for selected injection, redirect, file-access, and cryptographic misuse patterns, with verification guidance.
+- Structured project contracts and requirement-to-plan traceability.
+- Bilingual deterministic requirement-quality analysis with explicit heuristic limitations.
+- Rule-based scanning of added diff lines with new-file line locations.
+- Advanced source/sink risk heuristics for selected injection, redirect, file-access, and cryptographic misuse patterns, with verification guidance.
 - Changed-path impact classification for dependencies, database schema, authentication/security, APIs, CI/deployment, native platform configuration, and tests.
 - Evidence-based delivery gate.
 - Duplicate and unknown verification-result detection.
