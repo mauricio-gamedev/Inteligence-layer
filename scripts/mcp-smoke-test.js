@@ -84,7 +84,7 @@ function parseToolJson(result, toolName) {
 async function applyLocalMigrations(wranglerEntrypoint) {
   const migrationProcess = spawn(
     process.execPath,
-    [wranglerEntrypoint, "d1", "migrations", "apply", "intelligence-layer-db", "--local", "--yes"],
+    [wranglerEntrypoint, "d1", "migrations", "apply", "intelligence-layer-db", "--local"],
     {
       cwd: projectRoot,
       env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
