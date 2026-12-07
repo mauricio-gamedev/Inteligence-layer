@@ -310,6 +310,7 @@ test("does not flag a vague speed word when the same statement defines a numeric
 
 test("detects possible contradictory requirements without claiming semantic certainty", () => {
   const contract = sampleQualityContract();
+  contract.requirements[0].statement = "The app must keep existing settings after update.";
   contract.requirements.push({
     id: "REQ-3",
     statement: "The app must not keep existing settings after update.",
@@ -323,6 +324,7 @@ test("detects possible contradictory requirements without claiming semantic cert
 
 test("identifies duplicate requirements after removing modal wording", () => {
   const contract = sampleQualityContract();
+  contract.requirements[0].statement = "The app must keep existing settings after update.";
   contract.requirements.push({
     id: "REQ-3",
     statement: "The app should keep existing settings after update.",
