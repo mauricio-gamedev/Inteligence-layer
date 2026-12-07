@@ -149,64 +149,208 @@ export function auditImplementationPlan(contract, planSteps) {
 const DIFF_RULES = [
   {
     id: "possible-secret",
+    category: "security",
     severity: "critical",
     title: "Possible hard-coded credential",
-    pattern: /(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)\s*[:=]\s*["'][^"']{8,}["']/i,
-    guidance: "Check whether the diff contains a real credential. Redact and rotate it if it was exposed; move secrets to a secret manager.",
+    pattern: /(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)\\s*[:=]\\s*["'][^"']{8,}["']/i,
+    guidance: "Check whether the added line contains a real credential. Redact and rotate it if exposed; move secrets to a secret manager.",
   },
   {
     id: "tls-verification-disabled",
+    category: "security",
     severity: "high",
     title: "TLS certificate verification may be disabled",
-    pattern: /(?:rejectUnauthorized\s*:\s*false|verify\s*=\s*False|trustAll(?:Certs|Certificates)?\s*[:=]\s*true)/i,
-    guidance: "Confirm this is not disabling certificate validation in a production path.",
+    pattern: /(?:rejectUnauthorized\\s*:\\s*false|verify\\s*=\\s*False|trustAll(?:Certs|Certificates)?\\s*[:=]\\s*true)/i,
+    guidance: "Confirm this does not disable certificate validation in a production path.",
   },
   {
     id: "wildcard-cors",
+    category: "security",
     severity: "high",
     title: "Wildcard CORS policy may be too permissive",
-    pattern: /(?:origin|allow-origin)\s*[:=]\s*["']\*["']/i,
-    guidance: "Restrict browser origins to the exact trusted hosts and validate Host/Origin headers.",
+    pattern: /(?:origin|allow-origin)\\s*[:=]\\s*["']\\*["']/i,
+    guidance: "Restrict browser origins to exact trusted hosts and validate Host/Origin headers.",
+  },
+  {
+    id: "dynamic-code-execution",
+    category: "security",
+    severity: "high",
+    title: "Dynamic code execution detected",
+    pattern: /\\beval\\s*\\(|\\bnew\\s+Function\\s*\\(/i,
+    guidance: "Avoid evaluating dynamically constructed code. Replace it with explicit dispatch or safe parsing.",
+  },
+  {
+    id: "destructive-database-operation",
+    category: "data-integrity",
+    severity: "high",
+    title: "Potentially destructive database operation",
+    pattern: /\\b(?:DROP\\s+(?:TABLE|COLUMN|DATABASE)|TRUNCATE\\s+TABLE)\\b/i,
+    guidance: "Verify migration ordering, backups, data-retention requirements, and rollback strategy before applying.",
+  },
+  {
+    id: "sensitive-debug-log",
+    category: "security",
+    severity: "high",
+    title: "Potentially sensitive value written to a log",
+    pattern: /\\b(?:console|logger)\\.(?:log|debug|info|warn)\\s*\\([^\\n]*(?:password|token|secret|authorization|cookie)\\b/i,
+    guidance: "Do not log credentials, session tokens, cookies, or authorization headers. Redact values at the source.",
   },
   {
     id: "empty-catch",
+    category: "reliability",
     severity: "medium",
     title: "Empty exception handler detected",
-    pattern: /catch\s*\([^)]*\)\s*\{\s*\}/i,
+    pattern: /catch\\s*\\([^)]*\\)\\s*\\{\\s*\\}/i,
     guidance: "Avoid silently swallowing failures. Handle, report, or rethrow the error deliberately.",
   },
   {
     id: "skipped-tests",
+    category: "testing",
     severity: "medium",
     title: "Tests may have been skipped or disabled",
-    pattern: /(?:describe|it|test)\.skip\s*\(|@Disabled\b|\bpytest\.mark\.skip\b/i,
-    guidance: "Confirm skipped tests are intentional and that equivalent coverage exists.",
+    pattern: /(?:describe|it|test)\\.skip\\s*\\(|@Disabled\\b|\\bpytest\\.mark\\.skip\\b/i,
+    guidance: "Confirm skipped tests are intentional and equivalent coverage exists.",
   },
   {
     id: "unfinished-marker",
+    category: "maintainability",
     severity: "low",
     title: "Unfinished implementation marker detected",
-    pattern: /\b(?:TODO|FIXME|NOT_IMPLEMENTED|PLACEHOLDER)\b/i,
+    pattern: /\\b(?:TODO|FIXME|NOT_IMPLEMENTED|PLACEHOLDER)\\b/i,
     guidance: "Confirm the marker is not in a required production path before declaring the change complete.",
   },
 ];
 
+function extractScannableLines(diffText) {
+  const lines = String(diffText ?? "").split(/\\r?\\n/);
+  const hasUnifiedHunks = lines.some((line) => line.startsWith("@@ "));
+  if (!hasUnifiedHunks) {
+    return {
+      mode: "plain-text",
+      lines: lines.map((content, index) => ({ lineNumber: index + 1, content })),
+    };
+  }
+
+  const scannable = [];
+  let newLineNumber = 1;
+  for (const line of lines) {
+    const hunk = line.match(/^@@ .* \\+(\\d+)(?:,\\d+)? @@/);
+    if (hunk) {
+      newLineNumber = Number(hunk[1]);
+      continue;
+    }
+    if (line.startsWith("+++") || line.startsWith("---") || line.startsWith("\\\\")) continue;
+    if (line.startsWith("+")) {
+      scannable.push({ lineNumber: newLineNumber, content: line.slice(1) });
+      newLineNumber += 1;
+    } else if (line.startsWith(" ")) {
+      newLineNumber += 1;
+    }
+  }
+
+  return { mode: "unified-diff-added-lines", lines: scannable };
+}
+
 export function scanDiff(diffText) {
   const text = String(diffText ?? "");
-  const findings = DIFF_RULES
-    .filter((rule) => rule.pattern.test(text))
-    .map(({ id, severity, title, guidance }) => ({ id, severity, title, guidance }));
+  const extracted = extractScannableLines(text);
+  const findings = DIFF_RULES.flatMap((rule) => {
+    const lineNumbers = extracted.lines
+      .filter((line) => rule.pattern.test(line.content))
+      .map((line) => line.lineNumber);
+    if (lineNumbers.length === 0) return [];
+    return [{
+      id: rule.id,
+      category: rule.category,
+      severity: rule.severity,
+      title: rule.title,
+      lineNumbers: [...new Set(lineNumbers)].slice(0, 10),
+      additionalMatches: Math.max(0, new Set(lineNumbers).size - 10),
+      guidance: rule.guidance,
+    }];
+  });
+
+  const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
+  for (const finding of findings) severityCounts[finding.severity] += 1;
 
   return {
     scannedCharacters: text.length,
+    scannedLines: extracted.lines.length,
+    scanMode: extracted.mode,
     rulesApplied: DIFF_RULES.length,
+    severityCounts,
     findings,
-    note: "Rule-based signals only. No finding is proof of a defect, and no finding does not prove the diff is safe.",
+    note: "Rule-based signals only. Unified diffs scan added lines, not removed lines. Line numbers refer to the new file. A finding is not proof of a defect, and no finding does not prove the diff is safe.",
+  };
+}
+
+function analyzeChangedFileImpact(changedFiles) {
+  const normalized = (changedFiles ?? []).map((file) => String(file).replaceAll("\\\\", "/"));
+  const groups = [
+    {
+      id: "dependencies",
+      label: "Dependencies and build graph",
+      pattern: /(?:^|\\/)(?:package\\.json|package-lock\\.json|pnpm-lock\\.yaml|yarn\\.lock|build\\.gradle(?:\\.kts)?|settings\\.gradle(?:\\.kts)?|pom\\.xml|Cargo\\.toml|Cargo\\.lock|pubspec\\.yaml)$/i,
+      review: "Check version compatibility, transitive changes, lockfile consistency, and reproducible installation.",
+    },
+    {
+      id: "database-schema",
+      label: "Database schema and persisted data",
+      pattern: /(?:^|\\/)(?:migrations?|schema|database|db)(?:\\/|$)|\\.(?:sql|prisma)$/i,
+      review: "Check migration order, existing-user data, destructive operations, indexes, and rollback compatibility.",
+    },
+    {
+      id: "authentication-security",
+      label: "Authentication and security boundary",
+      pattern: /(?:^|\\/)(?:auth|security|crypto|permissions?)(?:\\/|$)|(?:auth|oauth|token|session|security|permission)|AndroidManifest\\.xml/i,
+      review: "Check identity validation, least privilege, token/session lifecycle, secret handling, and authorization on every entry point.",
+    },
+    {
+      id: "api-contracts",
+      label: "API and integration contracts",
+      pattern: /(?:^|\\/)(?:routes?|controllers?|api|openapi|proto|graphql)(?:\\/|$)|(?:openapi|swagger)\\.(?:json|ya?ml)$/i,
+      review: "Check backward compatibility, validation, error shapes, pagination, and client/server version skew.",
+    },
+    {
+      id: "ci-deployment",
+      label: "Build, CI, and deployment pipeline",
+      pattern: /(?:^|\\/)\\.github\\/workflows\\/|(?:^|\\/)(?:Dockerfile|docker-compose\\.ya?ml|wrangler\\.jsonc?|terraform\\.tf|fly\\.toml)$/i,
+      review: "Check secret exposure, permissions, environment differences, release ordering, and rollback behavior.",
+    },
+    {
+      id: "platform-native",
+      label: "Native platform configuration",
+      pattern: /(?:^|\\/)(?:AndroidManifest\\.xml|Info\\.plist|Podfile|Package\\.swift|proguard-rules\\.pro|gradle\\.properties)$/i,
+      review: "Check OS/API compatibility, permissions, signing, install-over update behavior, and platform-specific regressions.",
+    },
+    {
+      id: "tests",
+      label: "Automated test coverage",
+      pattern: /(?:^|\\/)(?:tests?|__tests__|spec)(?:\\/|\\.)|(?:\\.|_)(?:test|spec)\\.[^.]+$/i,
+      review: "Confirm tests cover the changed behavior, failure paths, and nearby regressions; verify they actually execute in CI.",
+    },
+  ];
+
+  const impacts = groups.flatMap((group) => {
+    const matches = normalized.filter((file) => group.pattern.test(file));
+    return matches.length ? [{
+      id: group.id,
+      area: group.label,
+      files: matches,
+      review: group.review,
+    }] : [];
+  });
+
+  return {
+    areas: impacts,
+    unclassifiedFiles: normalized.filter((file) => !groups.some((group) => group.pattern.test(file))),
+    note: "File-path heuristics identify areas that deserve review; they do not prove runtime impact or replace call-site inspection.",
   };
 }
 
 export function reviewImplementationChange({ contract, changedFiles, implementationSummary, diffText, testsRun }) {
   const scan = scanDiff(diffText);
+  const impactAnalysis = analyzeChangedFileImpact(changedFiles);
   const criteria = contract?.acceptanceCriteria ?? [];
   const checklist = [
     {
@@ -248,6 +392,7 @@ export function reviewImplementationChange({ contract, changedFiles, implementat
     acceptanceCriteriaToVerify: mandatoryCriteria.map((criterion) => ({ id: criterion.id, description: criterion.description })),
     testsRun: testsRun ?? [],
     staticScan: scan,
+    impactAnalysis,
     reviewChecklist: checklist,
     reviewStatus: scan.findings.some((finding) => finding.severity === "critical" || finding.severity === "high")
       ? "REQUIRES_HIGH_PRIORITY_REVIEW"
