@@ -201,3 +201,66 @@ test("allows technical lessons without known credential patterns", () => {
   assert.equal(result.safeToStore, true);
   assert.deepEqual(result.detectedPatterns, []);
 });
+
+
+test("scans only added lines in unified diffs and returns new-file line numbers", () => {
+  const diff = [
+    "diff --git a/src/service.js b/src/service.js",
+    "index 1111111..2222222 100644",
+    "--- a/src/service.js",
+    "+++ b/src/service.js",
+    "@@ -1,2 +1,4 @@",
+    '-const password = "removed-old-secret-value";',
+    " const safe = true;",
+    '+const password = "new-example-secret-value";',
+    "+eval(userInput);",
+    "+DROP TABLE users;",
+  ].join("\n");
+
+  const result = scanDiff(diff);
+  assert.equal(result.scanMode, "unified-diff-added-lines");
+  assert.ok(result.findings.some((finding) => finding.id === "possible-secret" && finding.lineNumbers.includes(2)));
+  assert.ok(result.findings.some((finding) => finding.id === "dynamic-code-execution" && finding.lineNumbers.includes(3)));
+  assert.ok(result.findings.some((finding) => finding.id === "destructive-database-operation" && finding.lineNumbers.includes(4)));
+  assert.ok(result.findings.every((finding) => !("matchedText" in finding)));
+});
+
+test("does not report a credential that appears only in a removed diff line", () => {
+  const diff = [
+    "diff --git a/src/service.js b/src/service.js",
+    "--- a/src/service.js",
+    "+++ b/src/service.js",
+    "@@ -1 +1 @@",
+    '-const password = "removed-old-secret-value";',
+    "+const authenticated = true;",
+  ].join("\n");
+
+  const result = scanDiff(diff);
+  assert.equal(result.findings.some((finding) => finding.id === "possible-secret"), false);
+});
+
+test("implementation review identifies high-impact areas from changed file paths", () => {
+  const contract = createProjectContract(sampleContractInput()).contract;
+  const result = reviewImplementationChange({
+    contract,
+    changedFiles: [
+      "package.json",
+      "db/migrations/003_add_accounts.sql",
+      "src/auth/session.ts",
+      "src/api/routes/user.ts",
+      "tests/auth.test.ts",
+      ".github/workflows/ci.yml",
+      "src/components/home.tsx",
+    ],
+    diffText: "+const unchanged = true;",
+  });
+
+  const impactIds = result.impactAnalysis.areas.map((area) => area.id);
+  assert.ok(impactIds.includes("dependencies"));
+  assert.ok(impactIds.includes("database-schema"));
+  assert.ok(impactIds.includes("authentication-security"));
+  assert.ok(impactIds.includes("api-contracts"));
+  assert.ok(impactIds.includes("tests"));
+  assert.ok(impactIds.includes("ci-deployment"));
+  assert.deepEqual(result.impactAnalysis.unclassifiedFiles, ["src/components/home.tsx"]);
+});
