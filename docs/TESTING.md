@@ -24,8 +24,8 @@ The smoke test starts `wrangler dev` on an ephemeral local port and writes a tem
 
 1. Confirms the unauthenticated and wrong-token requests receive HTTP 401.
 2. Connects using the official `@modelcontextprotocol/client` Streamable HTTP transport.
-3. Runs the MCP initialize handshake and discovers all seven registered tools, including requirement-quality analysis, added-line location reporting, and changed-path impact classification from the review tool.
-4. Calls project-contract creation, requirement-quality analysis, plan audit, implementation review, and delivery verification.
+3. Runs the MCP initialize handshake and discovers all seven registered tools, including requirement-quality analysis, added-line location reporting, changed-path impact classification, and advanced security risk findings from the review tool.
+4. Calls project-contract creation, requirement-quality analysis, plan audit, implementation review (including advanced SQL injection, SSRF, and DOM XSS signals), and delivery verification.
 5. Checks that credential-like text is blocked from technical memory.
 6. Confirms memory operations report non-persistence when D1 is absent.
 7. Closes the client and Worker and deletes the temporary token file.
@@ -51,7 +51,7 @@ Never commit `.dev.vars`, paste the token into chat, or reuse the same token acr
 ## What these tests do not prove
 
 - Correctness of every possible implementation diff.
-- Semantic understanding of arbitrary repositories.
+- Semantic understanding of arbitrary repositories or complete interprocedural taint analysis.\n- Exhaustive vulnerability detection or proof that a flagged source/sink pattern is exploitable.
 - Production OAuth 2.1 authorization.
 - Deployment success or D1 persistence.
 - Compatibility with a particular ChatGPT account or a host invoking tools automatically.
