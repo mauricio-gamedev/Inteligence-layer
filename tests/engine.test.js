@@ -6,6 +6,7 @@ import {
   reviewImplementationChange,
   scanDiff,
   verifyDelivery,
+  inspectTechnicalLesson,
 } from "../src/engine.js";
 
 function sampleContractInput() {
@@ -176,4 +177,27 @@ test("blocks plans with duplicate step IDs", () => {
   ]);
   assert.equal(result.status, "BLOCKED");
   assert.deepEqual(result.duplicateStepIds, ["STEP-1"]);
+});
+
+
+test("rejects likely API keys and tokens from technical memory", () => {
+  const result = inspectTechnicalLesson({
+    lesson: "Never store this value: sk-proj-123456789012345678901234567890",
+    triggerContext: "Incident response",
+    preventiveAction: "Rotate the exposed credential",
+    tags: ["security"],
+  });
+  assert.equal(result.safeToStore, false);
+  assert.ok(result.detectedPatterns.includes("openai-api-key"));
+});
+
+test("allows technical lessons without known credential patterns", () => {
+  const result = inspectTechnicalLesson({
+    lesson: "The worker needs a binding before persistent storage can work.",
+    triggerContext: "A deployment was tested without the database binding.",
+    preventiveAction: "Validate bindings in the deployment checklist.",
+    tags: ["cloudflare", "deployment"],
+  });
+  assert.equal(result.safeToStore, true);
+  assert.deepEqual(result.detectedPatterns, []);
 });
