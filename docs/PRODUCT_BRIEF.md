@@ -11,7 +11,7 @@ Provide a quality-engineering companion that improves requirement fidelity, impl
 - Remote MCP Mode: expose deterministic tools through a Cloudflare Workers MCP endpoint for compatible clients. This is independent of direct ChatGPT Free integration.
 
 ## Core workflow
-1. Formalize the request into requirements, constraints, assumptions, non-goals, and acceptance criteria.
+1. Formalize the request into requirements, constraints, assumptions, non-goals, and acceptance criteria; run a deterministic quality pass for vague wording, verifiability, coverage, duplicates, and possible contradictions.
 2. Map implementation steps to requirement IDs.
 3. Block plans that omit must requirements or contain invalid references.
 4. Inspect repository architecture and affected call sites before editing.
@@ -22,7 +22,7 @@ Provide a quality-engineering companion that improves requirement fidelity, impl
 9. Store reusable lessons only when persistence is configured and content is safe.
 
 ## MVP scope
-- Structured project contracts and requirement-to-plan traceability.
+- Structured project contracts and requirement-to-plan traceability.\n- Bilingual deterministic requirement-quality analysis with explicit heuristic limitations.
 - Rule-based scanning of added diff lines with new-file line locations.
 - Changed-path impact classification for dependencies, database schema, authentication/security, APIs, CI/deployment, native platform configuration, and tests.
 - Evidence-based delivery gate.
