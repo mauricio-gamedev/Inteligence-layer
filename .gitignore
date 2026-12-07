@@ -1,5 +1,6 @@
 node_modules/
 .wrangler/
+.secrets.deploy
 wrangler.deploy.jsonc
 .dev.vars*
 !.dev.vars.example
