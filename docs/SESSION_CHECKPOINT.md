@@ -12,7 +12,8 @@ Add a fail-closed production release gate without changing Worker runtime behavi
 
 ## Changes in this phase
 
-- Updated `.github/workflows/deploy.yml` with a preflight job that checks the live `main` branch protection and `production` environment required-reviewer configuration through GitHub's API.
+- Updated `.github/workflows/deploy.yml` with a preflight job that checks the live classic `main` branch protection and `production` environment required-reviewer configuration through GitHub's API.
+- The branch preflight requires pull requests, at least one required status check, administrator enforcement, disabled force pushes, and disabled branch deletion.
 - Deployment job depends on successful preflight and references the exact `production` environment, causing GitHub's required-reviewer gate to pause before Cloudflare steps.
 - Missing, inaccessible, or insufficient branch/environment protections block the workflow.
 - Added `docs/PRODUCTION_RELEASE_GOVERNANCE.md` with repository-owner setup and verification instructions.
@@ -21,10 +22,11 @@ Add a fail-closed production release gate without changing Worker runtime behavi
 
 ## Validation status
 
-Pending CI on this feature branch. Static tests are intended to verify the workflow contains:
-- branch-protection API preflight,
+Initial CI run passed. A follow-up hardening commit now requires another CI run. Static tests are intended to verify the workflow contains:
+- classic branch-protection API preflight,
 - a required pull-request rule and required status check,
 - enforced administrator rules,
+- blocked force pushes and branch deletion,
 - production environment reviewer verification,
 - deploy job dependency on preflight,
 - the GitHub `production` environment approval gate.
@@ -33,7 +35,7 @@ Live GitHub Settings verification remains a runtime responsibility of the workfl
 
 ## Required owner actions before merge
 
-1. Configure protection for `main`: require PRs, require the CI status check, enforce for administrators, block force pushes/deletion.
+1. Configure classic branch protection for `main`: require PRs, require the CI status check, enforce for administrators, block force pushes/deletion.
 2. Create the exact `production` environment and configure at least one required reviewer.
 3. Independently verify the settings in GitHub Settings.
 4. Review the PR and CI results before merging.
