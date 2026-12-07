@@ -115,6 +115,7 @@ async function run() {
     envFilePath,
     "MCP_ACCESS_TOKEN=" + token
       + "\nMCP_PREVIOUS_ACCESS_TOKEN=" + previousToken
+      + "\nMCP_ALLOWED_HOSTNAMES=127.0.0.1"
       + "\nMCP_ALLOWED_ORIGINS=https://console.example.test"
       + "\n",
     { flag: "wx", mode: 0o600 },
