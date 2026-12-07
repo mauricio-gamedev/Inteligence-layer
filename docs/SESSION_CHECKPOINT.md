@@ -3,67 +3,68 @@
 Date: 2026-12-07
 Project: Intelligence Layer
 Repository: mauricio-gamedev/Inteligence-layer
-Target branch: feat/free-first-foundation
-Pull request: https://github.com/mauricio-gamedev/Inteligence-layer/pull/1 (draft)
-Version: 0.1.0 foundation
+PR: https://github.com/mauricio-gamedev/Inteligence-layer/pull/1 (draft)
+PR source branch: feat/free-first-foundation
+Current implementation branch: feat/intelligence-core-readiness
+Version: 0.1.0 foundation + requirement-quality expansion
 
-## Completed
+## Delivered foundation
 
-- Verified the repository exists and was initially empty.
-- Added a minimal README seed commit on main because GitHub required a first commit before a feature branch could be created.
-- Created feat/free-first-foundation; substantive implementation is on this branch.
-- Added ChatGPT Free Project instructions, operating playbook, setup guide, architecture, product brief, testing guide, and engineering guardrails.
-- Implemented six MCP tools: project contract, plan audit, implementation review, delivery verification, lesson recording, and lesson search.
-- Implemented requirement contracts, requirement-to-plan coverage, evidence-based delivery decisions, and duplicate/unknown reference blocking.
-- Expanded diff review to scan only added lines in unified diffs, report new-file line locations, classify nine risk patterns, and summarize severity counts.
-- Added changed-path impact classification for dependencies, database schema, authentication/security, APIs, CI/deployment, native platform files, and tests.
-- Added credential-pattern filtering before technical-memory writes.
-- Added bearer-token authentication with minimum 32-character configuration and SHA-256 digest comparison against fixed-length digests.
-- Added optional D1 schema and explicit no-persistence behavior when D1 is absent.
-- Added an authenticated MCP protocol smoke test using the official TypeScript MCP client.
-- Added GitHub Actions CI and opt-in Cloudflare deployment. Deployment skips when secrets are absent.
-- Updated checkout/setup-node Actions to v7.
-- Opened PR #1 as a draft. No merge or Cloudflare deployment was performed.
+- ChatGPT Free Mode with persistent Project instructions, operating playbook, and setup guide.
+- Remote MCP Worker with bearer-token gate and optional D1 memory.
+- Seven deterministic MCP tools: project contract, requirement-quality analysis, plan audit, implementation review, delivery verification, lesson recording, and lesson search.
+- Requirement-to-acceptance-criterion and requirement-to-plan traceability.
+- Added-line diff scanning with new-file line locations and nine selected risk patterns.
+- Changed-file impact classification for dependencies, database schema, authentication/security, APIs, CI/deployment, native platform configuration, and tests.
+- Evidence-based delivery gate that blocks missing, ambiguous, duplicate, or unknown verification results.
+- Best-effort credential-pattern filtering for technical-memory writes.
+- GitHub Actions CI, Wrangler dry-run, and authenticated MCP integration smoke test.
 
-## Latest validation evidence
+## Requirement-quality expansion
 
-GitHub Actions run 47914005165: **success** on commit 8b738de776c7ed36bf05ba0a2319a959767cd9ed.
+- Added `src/requirement-quality.js` and the `analyze_requirement_quality` MCP tool.
+- Scans project goals, requirement statements, and acceptance criteria for selected vague English/Portuguese terms.
+- Flags acceptance criteria without a recognizable observable outcome or numeric target.
+- Reports unmapped requirements, invalid criterion references, and criteria not linked to a requirement.
+- Detects possible duplicate or explicitly contradictory requirements using normalized lexical fingerprints.
+- Returns `NEEDS_REFINEMENT`, `REVIEW_RECOMMENDED`, or `NO_HEURISTIC_ISSUES`, plus IDs, severity, clarification questions, and coverage metrics.
+- Added a dedicated guide at `docs/REQUIREMENT_QUALITY.md` and integrated the quality pass into the ChatGPT Free Mode playbook and Project instructions.
+- The analyzer is deterministic, uses no external model API, and is advisory. It can miss ambiguity and produce false positives; it is not semantic proof or automatic approval.
 
-The run completed:
-- Node.js 22 dependency installation.
-- Source syntax checks.
-- 21 unit tests: 21 passed, 0 failed.
-- Wrangler Worker bundle dry-run: success.
-- Authenticated local MCP protocol smoke test through Wrangler and the official Streamable HTTP client.
-- Missing-token and wrong-token requests rejected with HTTP 401.
-- MCP initialize handshake succeeded; all six tools were discovered.
-- Seven tool invocations succeeded across the six tools.
-- Unified-diff review found added-line risks and returned new-file line numbers.
-- Changed-path impact classification identified authentication, database, and dependency areas.
-- Delivery-gate result passed with concrete evidence.
-- Credential-like technical-memory input was blocked; safe lesson and search correctly reported non-persistence without D1.
+## Latest validation on the implementation branch
+
+GitHub Actions run **#84 / 47916280442**: **success** on implementation branch commit `aa35016d2733353d8a26d645ab1fdd5e918e3d49`.
+
+- Node.js 22 dependency installation succeeded.
+- Source syntax checks passed, including the new analyzer module.
+- **28 unit tests passed; 0 failed.**
+- Wrangler Worker bundle dry-run succeeded; no deployment was performed.
+- Authenticated MCP integration succeeded through the official Streamable HTTP client.
+- Missing and incorrect bearer tokens were rejected with HTTP 401.
+- MCP initialize handshake succeeded; all **seven tools** were discovered.
+- Eight tool invocations passed, including requirement-quality findings for vague language and non-verifiable criteria.
+- Delivery verification and the technical-memory safety checks passed.
+- This run validates the implementation branch. CI is expected to run again after the changes are fast-forwarded to the PR source branch.
 
 ## Not yet verified
 
 - Cloudflare Workers remote deployment and public endpoint checks have not been performed.
-- D1 persistence has not been configured or tested.
-- OAuth 2.1 is not implemented; bearer-token auth remains a private/test gate, not multi-user authorization.
+- D1 persistence has not been configured remotely or tested.
+- OAuth 2.1 is not implemented; bearer-token authentication remains a private/test gate, not multi-user authorization.
 - Direct custom MCP connection to a personal ChatGPT Free account is not available; use ChatGPT Free Mode through Project instructions and the playbook.
 - No external paid model API calls are used by the MVP.
+- Requirement-quality rules do not prove completeness, consistency, or semantic correctness.
 
 ## Next steps
 
-1. Activate ChatGPT Free Mode using docs/FREE_MODE_SETUP.md.
-2. Configure Cloudflare Workers Free only when ready to host the private MCP endpoint.
-3. Create and bind D1 only if persistent technical lessons are needed.
-4. Implement OAuth before any wider multi-user distribution.
-5. Complete a separate security and deployment configuration review before marking PR #1 ready for review.
+1. Fast-forward the PR source branch to the validated implementation commit and verify CI on the PR head.
+2. Complete a separate security and deployment configuration review before marking PR #1 ready for review.
+3. Configure Cloudflare Workers Free only when ready to host the private MCP endpoint.
+4. Create and bind D1 only if persistent technical lessons are needed.
+5. Implement OAuth before any wider multi-user distribution.
 
-## Definition of done for the initial MVP
+## Delivery guardrails
 
-- CI passes on the latest PR head.
-- MCP client discovers all six tools and can invoke them.
-- Valid token succeeds; missing/invalid token is rejected.
-- Project contract, plan audit, added-line diff review, impact classification, and delivery-gate cases pass.
-- D1 save/search works when configured and clearly reports when unavailable.
-- Free Mode setup is reproducible on a personal Free account.
+- Work remains on feature branches.
+- PR #1 stays draft until the separate security/deployment review is complete.
+- No merge, public deployment, paid API call, or billable resource creation has been performed.
