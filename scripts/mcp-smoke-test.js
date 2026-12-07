@@ -182,14 +182,26 @@ async function run() {
     name: "review_implementation_change",
     arguments: {
       contract: contractResult.contract,
-      changedFiles: ["src/index.js"],
-      implementationSummary: "Exercise a real MCP tool call.",
-      diffText: "const api_key = \"example-secret-value-not-real\";",
+      changedFiles: ["src/auth/session.js", "db/migrations/002_accounts.sql", "package.json", "src/index.js"],
+      implementationSummary: "Exercise diff risk analysis and path-based impact classification.",
+      diffText: [
+        "diff --git a/src/index.js b/src/index.js",
+        "--- a/src/index.js",
+        "+++ b/src/index.js",
+        "@@ -1 +1,2 @@",
+        '+const api_key = "example-secret-value-not-real";',
+        "+eval(userInput);",
+      ].join("\\n"),
       testsRun: [{ command: "npm run test:integration", result: "passed", evidence: "MCP tools were discovered and invoked." }],
     },
   }), "review_implementation_change tool/call");
   const reviewResult = parseToolJson(reviewCall, "review_implementation_change");
-  assert.ok(reviewResult.staticScan.findings.some((finding) => finding.id === "possible-secret"));
+  assert.ok(reviewResult.staticScan.findings.some((finding) => finding.id === "possible-secret" && finding.lineNumbers.includes(1)));
+  assert.ok(reviewResult.staticScan.findings.some((finding) => finding.id === "dynamic-code-execution" && finding.lineNumbers.includes(2)));
+  const impactIds = reviewResult.impactAnalysis.areas.map((area) => area.id);
+  assert.ok(impactIds.includes("authentication-security"));
+  assert.ok(impactIds.includes("database-schema"));
+  assert.ok(impactIds.includes("dependencies"));
 
   const deliveryCall = await withTimeout(client.callTool({
     name: "verify_delivery",
