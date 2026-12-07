@@ -115,7 +115,7 @@ function createServer(env) {
   server.registerTool(
     "review_implementation_change",
     {
-      description: "Run a narrow rule-based scan on a supplied diff and return a traceable engineering review checklist. Findings are signals, not proof; this tool does not compile or execute the project.",
+      description: "Review a supplied diff with rule-based risk signals, new-file line locations, and changed-path impact areas for dependencies, database schema, authentication, APIs, CI/deployment, native platform configuration, and tests. Unified diffs scan added lines only. Findings are signals, not proof; this tool does not compile or execute the project.",
       inputSchema: z.object({
         contract: contractSchema,
         changedFiles: z.array(z.string().trim().min(1).max(500)).max(300),
