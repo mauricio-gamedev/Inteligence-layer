@@ -321,3 +321,33 @@ export function verifyDelivery(contract, results) {
           : "The delivery is not verified. Missing results, duplicate or unknown criterion results, non-run checks, or missing evidence must be resolved before completion.",
   };
 }
+
+const SENSITIVE_LESSON_PATTERNS = [
+  { id: "openai-api-key", pattern: /\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b/i },
+  { id: "github-token", pattern: /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/i },
+  { id: "aws-access-key", pattern: /\bAKIA[0-9A-Z]{16}\b/ },
+  { id: "private-key", pattern: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/ },
+  { id: "bearer-token", pattern: /\bBearer\s+[A-Za-z0-9._~+/=-]{20,}\b/i },
+  { id: "credential-assignment", pattern: /\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)\s*[:=]\s*["']?[^\s"' ,;]{12,}/i },
+];
+
+export function inspectTechnicalLesson(input) {
+  const candidate = [
+    input?.lesson,
+    input?.triggerContext,
+    input?.preventiveAction,
+    ...(input?.tags ?? []),
+  ].filter((value) => typeof value === "string").join("\\n");
+
+  const detectedPatterns = SENSITIVE_LESSON_PATTERNS
+    .filter((item) => item.pattern.test(candidate))
+    .map((item) => item.id);
+
+  return {
+    safeToStore: detectedPatterns.length === 0,
+    detectedPatterns,
+    message: detectedPatterns.length === 0
+      ? "No known credential pattern was detected. This does not guarantee the text contains no sensitive information."
+      : "Potential credentials detected. The lesson was blocked and must be redacted before storage.",
+  };
+}
