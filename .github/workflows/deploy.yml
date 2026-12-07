@@ -53,10 +53,12 @@ jobs:
           printf '%s' "$response" | jq -e '
             .required_pull_request_reviews != null and
             .required_status_checks != null and
-            ((.required_status_checks.contexts // .required_status_checks.checks // []) | length > 0) and
-            .enforce_admins.enabled == true
+            (((.required_status_checks.contexts // []) + (.required_status_checks.checks // [])) | length > 0) and
+            .enforce_admins.enabled == true and
+            (.allow_force_pushes.enabled // false) == false and
+            (.allow_deletions.enabled // false) == false
           ' >/dev/null || {
-            echo "::error::main must require pull requests, at least one required status check, and enforce rules for administrators."
+            echo "::error::main must require pull requests and CI checks, enforce rules for administrators, and block force pushes and branch deletion."
             exit 1
           }
 
