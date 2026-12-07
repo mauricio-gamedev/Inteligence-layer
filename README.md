@@ -18,9 +18,10 @@ A stateless MCP server exposes deterministic engineering tools to compatible cli
 
 | Tool | Purpose |
 |---|---|
-| create_project_contract | Normalize requirements, constraints, assumptions, non-goals, and acceptance criteria. |\n| analyze_requirement_quality | Flag vague wording, non-verifiable criteria, unmapped requirements, invalid links, and likely duplicates or contradictions. |
+| create_project_contract | Normalize requirements, constraints, assumptions, non-goals, and acceptance criteria. 
+| analyze_requirement_quality | Flag vague wording, non-verifiable criteria, unmapped requirements, invalid links, and likely duplicates or contradictions. |
 | audit_implementation_plan | Detect uncovered requirements and invalid plan references. |
-| review_implementation_change | Scan added diff lines with line locations, detect selected risks, classify change-impact areas, and produce a review checklist. |
+| review_implementation_change | Scan added diff lines, flag advanced injection/trust-boundary risks with line locations and verification guidance, classify change-impact areas, and produce a review checklist. |
 | verify_delivery | Require passing evidence for every required acceptance criterion. |
 | record_technical_lesson | Persist safe reusable lessons when D1 is configured. |
 | search_technical_lessons | Retrieve stored lessons from D1. |
@@ -37,7 +38,7 @@ A stateless MCP server exposes deterministic engineering tools to compatible cli
 
 Requires Node.js 22+. Read AGENTS.md, then run npm install and npm run check. The full check runs unit tests, a Wrangler dry-run bundle, and an authenticated MCP protocol smoke test using an ephemeral local token. To run the Worker manually, set MCP_ACCESS_TOKEN (at least 32 characters) in .dev.vars before using /mcp. Never commit local secret files. Technical memory applies a best-effort credential-pattern filter; do not submit secrets or sensitive personal data.
 
-See docs/ARCHITECTURE.md, docs/PRODUCT_BRIEF.md, docs/REQUIREMENT_QUALITY.md, docs/TESTING.md, and docs/SESSION_CHECKPOINT.md.
+See docs/ARCHITECTURE.md, docs/PRODUCT_BRIEF.md, docs/REQUIREMENT_QUALITY.md, docs/ADVANCED_CODE_REVIEW.md, docs/TESTING.md, and docs/SESSION_CHECKPOINT.md.
 
 ## License
 
