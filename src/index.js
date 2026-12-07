@@ -6,6 +6,7 @@ import {
   createProjectContract,
   reviewImplementationChange,
   verifyDelivery,
+  inspectTechnicalLesson,
 } from "./engine.js";
 
 const requirementSchema = z.object({
@@ -131,6 +132,17 @@ function createServer(env) {
       }),
     },
     async ({ category, lesson, triggerContext, preventiveAction, tags = [] }) => {
+      const safetyCheck = inspectTechnicalLesson({ lesson, triggerContext, preventiveAction, tags });
+      if (!safetyCheck.safeToStore) {
+        return textResult({
+          persisted: false,
+          storageAvailable: Boolean(env.DB),
+          blocked: true,
+          safetyCheck,
+          message: "Potential credentials or sensitive values were detected. Redact the lesson before attempting to store it.",
+        });
+      }
+
       const record = {
         id: crypto.randomUUID(),
         category,
@@ -232,8 +244,8 @@ export default {
     }
 
     const expectedToken = env.MCP_ACCESS_TOKEN?.trim();
-    if (!expectedToken) {
-      return new Response("MCP endpoint is locked: configure MCP_ACCESS_TOKEN before use.", { status: 503 });
+    if (!expectedToken || expectedToken.length < 32) {
+      return new Response("MCP endpoint is locked: configure MCP_ACCESS_TOKEN with at least 32 characters.", { status: 503 });
     }
 
     const authorization = request.headers.get("Authorization");
