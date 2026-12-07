@@ -38,6 +38,17 @@ function textResult(data) {
   };
 }
 
+const handlerCache = new WeakMap();
+
+function getMcpHandler(env) {
+  let handler = handlerCache.get(env);
+  if (!handler) {
+    handler = createMcpHandler(() => createServer(env), { route: "/mcp" });
+    handlerCache.set(env, handler);
+  }
+  return handler;
+}
+
 function createServer(env) {
   const server = new McpServer({
     name: "intelligence-layer",
@@ -253,7 +264,6 @@ export default {
       return new Response("Unauthorized", { status: 401 });
     }
 
-    const handler = createMcpHandler(() => createServer(env), { route: "/mcp" });
-    return handler(request, env, ctx);
+    return getMcpHandler(env)(request, env, ctx);
   },
 };
