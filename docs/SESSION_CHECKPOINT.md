@@ -31,9 +31,9 @@ Version: 0.1.0 foundation + requirement-quality expansion
 - Added a dedicated guide at `docs/REQUIREMENT_QUALITY.md` and integrated the quality pass into the ChatGPT Free Mode playbook and Project instructions.
 - The analyzer is deterministic, uses no external model API, and is advisory. It can miss ambiguity and produce false positives; it is not semantic proof or automatic approval.
 
-## Latest validation on the implementation branch
+## Latest validation on the PR source branch
 
-GitHub Actions run **#84 / 47916280442**: **success** on implementation branch commit `aa35016d2733353d8a26d645ab1fdd5e918e3d49`.
+GitHub Actions run **#86 / 47916700417**: **success** on PR source branch `feat/free-first-foundation`, commit `aa35016d2733353d8a26d645ab1fdd5e918e3d49`.
 
 - Node.js 22 dependency installation succeeded.
 - Source syntax checks passed, including the new analyzer module.
@@ -44,7 +44,7 @@ GitHub Actions run **#84 / 47916280442**: **success** on implementation branch c
 - MCP initialize handshake succeeded; all **seven tools** were discovered.
 - Eight tool invocations passed, including requirement-quality findings for vague language and non-verifiable criteria.
 - Delivery verification and the technical-memory safety checks passed.
-- This run validates the implementation branch. CI is expected to run again after the changes are fast-forwarded to the PR source branch.
+- Runs #84 and #85 passed on the implementation branch before the fast-forward; run #86 passed on the PR source branch.
 
 ## Not yet verified
 
@@ -57,7 +57,6 @@ GitHub Actions run **#84 / 47916280442**: **success** on implementation branch c
 
 ## Next steps
 
-1. Fast-forward the PR source branch to the validated implementation commit and verify CI on the PR head.
 2. Complete a separate security and deployment configuration review before marking PR #1 ready for review.
 3. Configure Cloudflare Workers Free only when ready to host the private MCP endpoint.
 4. Create and bind D1 only if persistent technical lessons are needed.
