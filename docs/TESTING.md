@@ -23,8 +23,8 @@ npm run check
 The smoke test applies the versioned migration to Wrangler's local D1 database, writes a temporary `.dev.vars.mcp-smoke-*` file with freshly generated primary and previous tokens plus a test-only exact Origin allowlist, and starts `wrangler dev` on an ephemeral local port. It then:
 
 1. Confirms missing and incorrect bearer tokens receive HTTP 401.
-2. Confirms unlisted browser origins and unapproved preflight headers receive HTTP 403.
-3. Confirms an allowed CORS preflight succeeds and response security headers are present.
+2. Confirms unlisted browser origins and unapproved preflight headers receive HTTP 403 before MCP handling.
+3. Confirms an allowed CORS preflight succeeds and a real authenticated MCP request with that allowed Origin reaches the tools; response security headers are present.
 4. Connects using the official `@modelcontextprotocol/client` Streamable HTTP transport and verifies both current and previous token access during a rotation window.
 5. Runs MCP initialize, discovers all seven tools, and calls project-contract creation, requirement-quality analysis, plan audit, implementation review, and delivery verification.
 6. Verifies the advanced SQL injection, SSRF, and DOM XSS signals through the implementation-review tool.
