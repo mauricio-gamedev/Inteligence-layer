@@ -152,7 +152,7 @@ const DIFF_RULES = [
     category: "security",
     severity: "critical",
     title: "Possible hard-coded credential",
-    pattern: /(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)\\s*[:=]\\s*["'][^"']{8,}["']/i,
+    pattern: /(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)\s*[:=]\s*["'][^"']{8,}["']/i,
     guidance: "Check whether the added line contains a real credential. Redact and rotate it if exposed; move secrets to a secret manager.",
   },
   {
@@ -160,7 +160,7 @@ const DIFF_RULES = [
     category: "security",
     severity: "high",
     title: "TLS certificate verification may be disabled",
-    pattern: /(?:rejectUnauthorized\\s*:\\s*false|verify\\s*=\\s*False|trustAll(?:Certs|Certificates)?\\s*[:=]\\s*true)/i,
+    pattern: /(?:rejectUnauthorized\s*:\s*false|verify\s*=\s*False|trustAll(?:Certs|Certificates)?\s*[:=]\s*true)/i,
     guidance: "Confirm this does not disable certificate validation in a production path.",
   },
   {
@@ -168,7 +168,7 @@ const DIFF_RULES = [
     category: "security",
     severity: "high",
     title: "Wildcard CORS policy may be too permissive",
-    pattern: /(?:origin|allow-origin)\\s*[:=]\\s*["']\\*["']/i,
+    pattern: /(?:origin|allow-origin)\s*[:=]\s*["']\*["']/i,
     guidance: "Restrict browser origins to exact trusted hosts and validate Host/Origin headers.",
   },
   {
@@ -176,7 +176,7 @@ const DIFF_RULES = [
     category: "security",
     severity: "high",
     title: "Dynamic code execution detected",
-    pattern: /\\beval\\s*\\(|\\bnew\\s+Function\\s*\\(/i,
+    pattern: /\beval\s*\(|\bnew\s+Function\s*\(/i,
     guidance: "Avoid evaluating dynamically constructed code. Replace it with explicit dispatch or safe parsing.",
   },
   {
@@ -184,7 +184,7 @@ const DIFF_RULES = [
     category: "data-integrity",
     severity: "high",
     title: "Potentially destructive database operation",
-    pattern: /\\b(?:DROP\\s+(?:TABLE|COLUMN|DATABASE)|TRUNCATE\\s+TABLE)\\b/i,
+    pattern: /\b(?:DROP\s+(?:TABLE|COLUMN|DATABASE)|TRUNCATE\s+TABLE)\b/i,
     guidance: "Verify migration ordering, backups, data-retention requirements, and rollback strategy before applying.",
   },
   {
@@ -192,7 +192,7 @@ const DIFF_RULES = [
     category: "security",
     severity: "high",
     title: "Potentially sensitive value written to a log",
-    pattern: /\\b(?:console|logger)\\.(?:log|debug|info|warn)\\s*\\([^\\n]*(?:password|token|secret|authorization|cookie)\\b/i,
+    pattern: /\b(?:console|logger)\.(?:log|debug|info|warn)\s*\([^\n]*(?:password|token|secret|authorization|cookie)\b/i,
     guidance: "Do not log credentials, session tokens, cookies, or authorization headers. Redact values at the source.",
   },
   {
@@ -200,7 +200,7 @@ const DIFF_RULES = [
     category: "reliability",
     severity: "medium",
     title: "Empty exception handler detected",
-    pattern: /catch\\s*\\([^)]*\\)\\s*\\{\\s*\\}/i,
+    pattern: /catch\s*\([^)]*\)\s*\{\s*\}/i,
     guidance: "Avoid silently swallowing failures. Handle, report, or rethrow the error deliberately.",
   },
   {
@@ -208,7 +208,7 @@ const DIFF_RULES = [
     category: "testing",
     severity: "medium",
     title: "Tests may have been skipped or disabled",
-    pattern: /(?:describe|it|test)\\.skip\\s*\\(|@Disabled\\b|\\bpytest\\.mark\\.skip\\b/i,
+    pattern: /(?:describe|it|test)\.skip\s*\(|@Disabled\b|\bpytest\.mark\.skip\b/i,
     guidance: "Confirm skipped tests are intentional and equivalent coverage exists.",
   },
   {
@@ -216,13 +216,13 @@ const DIFF_RULES = [
     category: "maintainability",
     severity: "low",
     title: "Unfinished implementation marker detected",
-    pattern: /\\b(?:TODO|FIXME|NOT_IMPLEMENTED|PLACEHOLDER)\\b/i,
+    pattern: /\b(?:TODO|FIXME|NOT_IMPLEMENTED|PLACEHOLDER)\b/i,
     guidance: "Confirm the marker is not in a required production path before declaring the change complete.",
   },
 ];
 
 function extractScannableLines(diffText) {
-  const lines = String(diffText ?? "").split(/\\r?\\n/);
+  const lines = String(diffText ?? "").split(/\r?\n/);
   const hasUnifiedHunks = lines.some((line) => line.startsWith("@@ "));
   if (!hasUnifiedHunks) {
     return {
@@ -234,12 +234,12 @@ function extractScannableLines(diffText) {
   const scannable = [];
   let newLineNumber = 1;
   for (const line of lines) {
-    const hunk = line.match(/^@@ .* \\+(\\d+)(?:,\\d+)? @@/);
+    const hunk = line.match(/^@@ .* \+(\d+)(?:,\d+)? @@/);
     if (hunk) {
       newLineNumber = Number(hunk[1]);
       continue;
     }
-    if (line.startsWith("+++") || line.startsWith("---") || line.startsWith("\\\\")) continue;
+    if (line.startsWith("+++") || line.startsWith("---") || line.startsWith("\\")) continue;
     if (line.startsWith("+")) {
       scannable.push({ lineNumber: newLineNumber, content: line.slice(1) });
       newLineNumber += 1;
@@ -285,48 +285,48 @@ export function scanDiff(diffText) {
 }
 
 function analyzeChangedFileImpact(changedFiles) {
-  const normalized = (changedFiles ?? []).map((file) => String(file).replaceAll("\\\\", "/"));
+  const normalized = (changedFiles ?? []).map((file) => String(file).replaceAll("\\", "/"));
   const groups = [
     {
       id: "dependencies",
       label: "Dependencies and build graph",
-      pattern: /(?:^|\\/)(?:package\\.json|package-lock\\.json|pnpm-lock\\.yaml|yarn\\.lock|build\\.gradle(?:\\.kts)?|settings\\.gradle(?:\\.kts)?|pom\\.xml|Cargo\\.toml|Cargo\\.lock|pubspec\\.yaml)$/i,
+      pattern: /(?:^|\/)(?:package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|build\.gradle(?:\.kts)?|settings\.gradle(?:\.kts)?|pom\.xml|Cargo\.toml|Cargo\.lock|pubspec\.yaml)$/i,
       review: "Check version compatibility, transitive changes, lockfile consistency, and reproducible installation.",
     },
     {
       id: "database-schema",
       label: "Database schema and persisted data",
-      pattern: /(?:^|\\/)(?:migrations?|schema|database|db)(?:\\/|$)|\\.(?:sql|prisma)$/i,
+      pattern: /(?:^|\/)(?:migrations?|schema|database|db)(?:\/|$)|\.(?:sql|prisma)$/i,
       review: "Check migration order, existing-user data, destructive operations, indexes, and rollback compatibility.",
     },
     {
       id: "authentication-security",
       label: "Authentication and security boundary",
-      pattern: /(?:^|\\/)(?:auth|security|crypto|permissions?)(?:\\/|$)|(?:auth|oauth|token|session|security|permission)|AndroidManifest\\.xml/i,
+      pattern: /(?:^|\/)(?:auth|security|crypto|permissions?)(?:\/|$)|(?:auth|oauth|token|session|security|permission)|AndroidManifest\.xml/i,
       review: "Check identity validation, least privilege, token/session lifecycle, secret handling, and authorization on every entry point.",
     },
     {
       id: "api-contracts",
       label: "API and integration contracts",
-      pattern: /(?:^|\\/)(?:routes?|controllers?|api|openapi|proto|graphql)(?:\\/|$)|(?:openapi|swagger)\\.(?:json|ya?ml)$/i,
+      pattern: /(?:^|\/)(?:routes?|controllers?|api|openapi|proto|graphql)(?:\/|$)|(?:openapi|swagger)\.(?:json|ya?ml)$/i,
       review: "Check backward compatibility, validation, error shapes, pagination, and client/server version skew.",
     },
     {
       id: "ci-deployment",
       label: "Build, CI, and deployment pipeline",
-      pattern: /(?:^|\\/)\\.github\\/workflows\\/|(?:^|\\/)(?:Dockerfile|docker-compose\\.ya?ml|wrangler\\.jsonc?|terraform\\.tf|fly\\.toml)$/i,
+      pattern: /(?:^|\/)\.github\/workflows\/|(?:^|\/)(?:Dockerfile|docker-compose\.ya?ml|wrangler\.jsonc?|terraform\.tf|fly\.toml)$/i,
       review: "Check secret exposure, permissions, environment differences, release ordering, and rollback behavior.",
     },
     {
       id: "platform-native",
       label: "Native platform configuration",
-      pattern: /(?:^|\\/)(?:AndroidManifest\\.xml|Info\\.plist|Podfile|Package\\.swift|proguard-rules\\.pro|gradle\\.properties)$/i,
+      pattern: /(?:^|\/)(?:AndroidManifest\.xml|Info\.plist|Podfile|Package\.swift|proguard-rules\.pro|gradle\.properties)$/i,
       review: "Check OS/API compatibility, permissions, signing, install-over update behavior, and platform-specific regressions.",
     },
     {
       id: "tests",
       label: "Automated test coverage",
-      pattern: /(?:^|\\/)(?:tests?|__tests__|spec)(?:\\/|\\.)|(?:\\.|_)(?:test|spec)\\.[^.]+$/i,
+      pattern: /(?:^|\/)(?:tests?|__tests__|spec)(?:\/|\.)|(?:\.|_)(?:test|spec)\.[^.]+$/i,
       review: "Confirm tests cover the changed behavior, failure paths, and nearby regressions; verify they actually execute in CI.",
     },
   ];
