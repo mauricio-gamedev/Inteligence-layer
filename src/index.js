@@ -8,6 +8,7 @@ import {
   verifyDelivery,
   inspectTechnicalLesson,
 } from "./engine.js";
+import { analyzeRequirementQuality } from "./requirement-quality.js";
 
 const requirementSchema = z.object({
   id: z.string().trim().min(1).max(80),
@@ -94,6 +95,15 @@ function createServer(env) {
         return textResult({ error: error.message, type: "INVALID_PROJECT_CONTRACT" });
       }
     },
+  );
+
+  server.registerTool(
+    "analyze_requirement_quality",
+    {
+      description: "Analyze a project contract for bilingual vague language, non-verifiable acceptance criteria, unmapped requirements, invalid criterion references, and likely duplicate or contradictory requirements. Uses deterministic heuristics only; findings require human confirmation.",
+      inputSchema: z.object({ contract: contractSchema }),
+    },
+    async ({ contract }) => textResult(analyzeRequirementQuality(contract)),
   );
 
   server.registerTool(
