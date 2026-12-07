@@ -16,14 +16,14 @@ Provide a quality-engineering companion that improves requirement fidelity, impl
 3. Block plans that omit must requirements or contain invalid references.
 4. Inspect repository architecture and affected call sites before editing.
 5. Implement the smallest coherent change on a feature branch.
-6. Review risks, compatibility, security, performance, and regression paths.
+6. Review risks, compatibility, security, performance, and regression paths; inspect untrusted inputs and sensitive sinks such as SQL, shell commands, HTML insertion, outbound requests, filesystem paths, redirects, and secret generation.
 7. Run tests and CI; capture actual evidence.
 8. Block completion until every required criterion has passing evidence.
 9. Store reusable lessons only when persistence is configured and content is safe.
 
 ## MVP scope
 - Structured project contracts and requirement-to-plan traceability.\n- Bilingual deterministic requirement-quality analysis with explicit heuristic limitations.
-- Rule-based scanning of added diff lines with new-file line locations.
+- Rule-based scanning of added diff lines with new-file line locations.\n- Advanced source/sink risk heuristics for selected injection, redirect, file-access, and cryptographic misuse patterns, with verification guidance.
 - Changed-path impact classification for dependencies, database schema, authentication/security, APIs, CI/deployment, native platform configuration, and tests.
 - Evidence-based delivery gate.
 - Duplicate and unknown verification-result detection.
