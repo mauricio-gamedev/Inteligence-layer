@@ -51,7 +51,8 @@ Never commit `.dev.vars`, paste the token into chat, or reuse the same token acr
 ## What these tests do not prove
 
 - Correctness of every possible implementation diff.
-- Semantic understanding of arbitrary repositories or complete interprocedural taint analysis.\n- Exhaustive vulnerability detection or proof that a flagged source/sink pattern is exploitable.
+- Semantic understanding of arbitrary repositories or complete interprocedural taint analysis.
+- Exhaustive vulnerability detection or proof that a flagged source/sink pattern is exploitable.
 - Production OAuth 2.1 authorization.
 - Deployment success or D1 persistence.
 - Compatibility with a particular ChatGPT account or a host invoking tools automatically.
