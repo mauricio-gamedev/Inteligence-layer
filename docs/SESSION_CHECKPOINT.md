@@ -24,13 +24,13 @@ Version: 0.1.0 foundation
 
 ## Latest validation evidence
 
-GitHub Actions run 47911962184: **success** on commit bfca5608229dea6c821c0e0fb4233b2f37c5c0f7.
+GitHub Actions run 47912149145: **success** on PR head cbedf4573faf6a15dfa71804f581d50ade17837a. The checkpoint update after this run is documentation-only; source and test code did not change.
 
 The run completed:
 - Node.js 22 dependency installation.
 - Syntax checks for the Worker and quality engine.
 - 18 unit tests: 18 passed, 0 failed.
-- Wrangler Worker bundle dry-run: success; bundle approximately 983.18 KiB (172.22 KiB gzip).
+- Wrangler Worker bundle dry-run: success; bundle approximately 983.42 KiB (172.29 KiB gzip).
 - Real local MCP smoke test through Wrangler and the official Streamable HTTP client.
 - Missing-token and wrong-token requests rejected with HTTP 401.
 - MCP initialize handshake succeeded; all six tools were discovered.
