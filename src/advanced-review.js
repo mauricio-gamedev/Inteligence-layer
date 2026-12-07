@@ -70,7 +70,7 @@ function findingForRule(rule, lines) {
   const matching = lines.filter((line) => {
     if (!rule.pattern.test(line.content)) return false;
     if (rule.requireUntrusted && !UNTRUSTED_INPUT.test(line.content)) return false;
-    if (rule.requireSecretContext && !/\b(?:token|secret|password|session|nonce|reset|otp|credential)\b/i.test(line.content)) return false;
+    if (rule.requireSecretContext && /\b[\w$]*(?:token|secret|password|session|nonce|reset|otp|credential)[\w$]*\b/i.test(line.content) ) return false;
     return true;
   });
   if (matching.length === 0) return null;
