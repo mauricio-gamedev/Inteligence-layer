@@ -27,7 +27,6 @@ jobs:
     permissions:
       contents: read
       deployments: read
-      administration: read
     steps:
       - name: Require main branch
         env:
@@ -40,10 +39,15 @@ jobs:
 
       - name: Verify main branch protection
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GOVERNANCE_READ_TOKEN }}
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::GOVERNANCE_READ_TOKEN is required to read main branch protection."
+            exit 1
+          fi
+
           response="$(curl --fail --silent --show-error \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GH_TOKEN" \
