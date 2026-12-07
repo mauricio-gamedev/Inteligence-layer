@@ -90,10 +90,16 @@ jobs:
         if: steps.credentials.outputs.configured == 'true'
         run: npx wrangler d1 migrations apply intelligence-layer-db --remote --config wrangler.deploy.jsonc
 
-      - name: Upload Worker access token
+      - name: Prepare Worker secrets file
         if: steps.credentials.outputs.configured == 'true'
-        run: printf '%s' "$MCP_ACCESS_TOKEN" | npx wrangler secret put MCP_ACCESS_TOKEN --config wrangler.deploy.jsonc
+        run: |
+          umask 077
+          printf 'MCP_ACCESS_TOKEN=%s\\n' "$MCP_ACCESS_TOKEN" > .secrets.deploy
 
-      - name: Deploy Worker
+      - name: Deploy Worker with secrets
         if: steps.credentials.outputs.configured == 'true'
-        run: npx wrangler deploy --config wrangler.deploy.jsonc
+        run: npx wrangler deploy --config wrangler.deploy.jsonc --secrets-file .secrets.deploy
+
+      - name: Remove temporary deployment files
+        if: always()
+        run: rm -f .secrets.deploy wrangler.deploy.jsonc
