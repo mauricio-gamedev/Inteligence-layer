@@ -38,6 +38,24 @@ function textResult(data) {
   };
 }
 
+async function matchesBearerToken(candidate, expectedToken) {
+  if (!candidate || !expectedToken) return false;
+
+  const encoder = new TextEncoder();
+  const [candidateDigest, expectedDigest] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(candidate)),
+    crypto.subtle.digest("SHA-256", encoder.encode(expectedToken)),
+  ]);
+
+  const left = new Uint8Array(candidateDigest);
+  const right = new Uint8Array(expectedDigest);
+  let difference = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    difference |= left[index] ^ right[index];
+  }
+  return difference === 0;
+}
+
 const handlerCache = new WeakMap();
 
 function getMcpHandler(env) {
@@ -259,8 +277,9 @@ export default {
       return new Response("MCP endpoint is locked: configure MCP_ACCESS_TOKEN with at least 32 characters.", { status: 503 });
     }
 
-    const authorization = request.headers.get("Authorization");
-    if (authorization !== "Bearer " + expectedToken) {
+    const authorization = request.headers.get("Authorization") ?? "";
+    const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!(await matchesBearerToken(suppliedToken, expectedToken))) {
       return new Response("Unauthorized", { status: 401 });
     }
 
