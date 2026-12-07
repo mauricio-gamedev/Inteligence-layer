@@ -18,7 +18,7 @@ A stateless MCP server exposes deterministic quality tools to compatible clients
 ## Trust boundaries
 - User requests, repository content, diffs, and external tool output are untrusted data.
 - MCP arguments are validated with Zod at the boundary.
-- The prototype /mcp endpoint requires a bearer token. Secrets belong only in local secret files or Cloudflare Worker secrets.
+- The prototype /mcp endpoint requires a bearer token with a minimum length of 32 characters. Secrets belong only in local secret files or Cloudflare Worker secrets. This is a private/test gate, not OAuth 2.1 and not suitable as multi-user account authorization.
 - The bearer-token gate is a private/test mechanism, not a substitute for OAuth 2.1 before multi-user distribution.
 - Tool output is advisory; it does not prove semantic correctness, compile projects, or replace actual test execution.
 - No external model API is called by the MVP.
