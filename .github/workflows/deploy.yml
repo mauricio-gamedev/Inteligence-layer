@@ -10,6 +10,7 @@ on:
       - "wrangler.jsonc"
       - "package.json"
       - "package-lock.json"
+      - ".github/workflows/deploy.yml"
 
 permissions:
   contents: read
@@ -64,11 +65,10 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
 
       - name: Install dependencies
         if: steps.credentials.outputs.configured == 'true'
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: npm install --ignore-scripts --no-audit --no-fund
 
       - name: Generate deployment-only Wrangler config
         if: steps.credentials.outputs.configured == 'true'
