@@ -20,11 +20,11 @@ Before editing, identify files to change and why, affected data/control flow, co
 - Compatibility: do runtime, OS, API, and dependency versions match documented support?
 - Regression: could adjacent flows, existing data, or update/install behavior break?
 - Reliability: are errors, cancellation, retry, and cleanup safe?
-- Security: are secrets absent, inputs validated, and permissions scoped?
+- Security: are secrets absent, inputs validated, and permissions scoped? Trace untrusted inputs to SQL execution, shell APIs, DOM HTML sinks, outbound requests, filesystem paths, redirects, and secret generation; inspect surrounding code rather than relying on same-line scan results.
 - Performance: is work bounded, with no avoidable blocking or leaks?
 - Maintainability: are architecture, tests, and docs consistent?
 
-Static checks are signals, not proof. A clean scan does not prove correctness or security.
+Static checks are signals, not proof. A clean scan does not prove correctness or security. Review the entire relevant call path, validation and encoding boundaries, authorization, parameter binding, and tests; line-based source/sink heuristics may miss multi-line flows.
 
 ## 6. Evidence-based delivery gate
 For every required criterion record its ID, status (passed/failed/not_run), exact command and environment, actual output or reproducible observation, and relevant file or commit. PASS means all required criteria have passing evidence. BLOCKED means evidence is missing or checks were not run. FAIL means a required criterion demonstrably failed. Tests merely written do not count as executed.
