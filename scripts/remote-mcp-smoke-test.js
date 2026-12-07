@@ -39,7 +39,14 @@ async function withTimeout(promise, label, timeoutMs = 20_000) {
 }
 
 function parseToolJson(result, toolName) {
-  assert.notEqual(result.isError, true, toolName + " returned an MCP tool error.");
+  if (result.isError === true) {
+    const details = (result.content ?? [])
+      .filter((item) => item.type === "text" && typeof item.text === "string")
+      .map((item) => item.text)
+      .join("\\n")
+      .slice(0, 4_000);
+    throw new Error(toolName + " returned an MCP tool error: " + (details || "No error details were returned."));
+  }
   const block = result.content?.find((item) => item.type === "text" && typeof item.text === "string");
   assert.ok(block, toolName + " did not return a text content block.");
   return JSON.parse(block.text);
