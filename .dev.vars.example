@@ -1,0 +1,5 @@
+# Copy to .dev.vars and replace placeholders with locally generated values.
+MCP_ACCESS_TOKEN=replace-with-32-or-more-url-safe-random-characters
+MCP_PREVIOUS_ACCESS_TOKEN=
+MCP_ALLOWED_ORIGINS=https://your-exact-client.example
+MCP_MAX_REQUEST_BYTES=200000
