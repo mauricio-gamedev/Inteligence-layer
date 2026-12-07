@@ -10,45 +10,54 @@ Version: 0.1.0 foundation
 ## Completed
 
 - Verified the repository exists and was initially empty.
-- Seeded a minimal README on main because GitHub required a first commit before a feature branch could be created.
+- Added a minimal README seed commit on main because GitHub required a first commit before a feature branch could be created.
 - Created feat/free-first-foundation; substantive implementation is on this branch.
-- Added the ChatGPT Free Project instructions, operating playbook, setup guide, architecture, product brief, and engineering guardrails.
+- Added the ChatGPT Free Project instructions, operating playbook, setup guide, architecture, product brief, testing guide, and engineering guardrails.
 - Implemented six MCP tools: project contract, plan audit, implementation review, delivery verification, lesson recording, and lesson search.
-- Implemented deterministic validation for requirement contracts, plan coverage, diff risk signals, and evidence-based delivery.
-- Added duplicate and unknown result blocking plus duplicate plan-step checks.
-- Added optional D1 schema and explicit no-persistence responses when D1 is absent.
+- Implemented deterministic validation for requirement contracts, requirement-to-plan coverage, selected diff risk signals, and evidence-based delivery.
+- Added duplicate and unknown result blocking, duplicate step checks, and credential-pattern filtering before technical-memory writes.
+- Added optional D1 schema and explicit no-persistence behavior when D1 is absent.
+- Added an authenticated local MCP protocol smoke test using the official MCP TypeScript client.
 - Added GitHub Actions CI and an opt-in Cloudflare deployment workflow that skips safely when deployment secrets are absent.
-- Opened PR #1 as a draft. No merge or deployment was performed.
+- Updated checkout/setup-node Actions to v7.
+- Opened PR #1 as a draft. No merge or Cloudflare deployment was performed.
 
-## Validation evidence
+## Latest validation evidence
 
-- GitHub Actions run 47908225487: success (initial tests).
-- GitHub Actions run 47908738837: success (latest branch head).
-- Latest CI ran Node.js 22, installed dependencies, executed npm run check, and completed all 16 tests with 16 passed and 0 failed.
-- wrangler deploy --dry-run succeeded. Wrangler reported Total Upload 981.42 KiB / gzip 171.68 KiB and exited without publishing.
-- The deploy workflow is not configured with Cloudflare secrets and has not deployed a Worker.
+GitHub Actions run 47911962184: **success** on commit bfca5608229dea6c821c0e0fb4233b2f37c5c0f7.
+
+The run completed:
+- Node.js 22 dependency installation.
+- Syntax checks for the Worker and quality engine.
+- 18 unit tests: 18 passed, 0 failed.
+- Wrangler Worker bundle dry-run: success; bundle approximately 983.18 KiB (172.22 KiB gzip).
+- Real local MCP smoke test through Wrangler and the official Streamable HTTP client.
+- Missing-token and wrong-token requests rejected with HTTP 401.
+- MCP initialize handshake succeeded; all six tools were discovered.
+- Seven tool invocations succeeded across the six tools.
+- Delivery-gate result passed with concrete evidence.
+- Credential-like technical lesson was blocked; safe lesson and search correctly reported non-persistence without D1.
 
 ## Not yet verified
 
-- MCP Inspector discovery and real tools/call round-trip have not been executed.
-- Remote Cloudflare Workers deployment and public /health and /mcp endpoint tests have not been performed.
+- Cloudflare Workers remote deployment and public endpoint checks have not been performed.
 - D1 persistence has not been configured or tested.
-- OAuth 2.1 is not implemented; bearer-token auth is currently a private/test gate only.
-- Direct custom MCP connection to a personal ChatGPT Free account is not available; use ChatGPT Free Mode through a Project instruction pack and playbook.
+- OAuth 2.1 is not implemented; the minimum-32-character bearer token is only a private/test gate, not multi-user authorization.
+- Direct custom MCP connection to a personal ChatGPT Free account is not available; use ChatGPT Free Mode through the Project instructions and playbook.
+- No external paid model API calls are used by the MVP.
 
 ## Next steps
 
 1. Use docs/FREE_MODE_SETUP.md to activate ChatGPT Free Mode in a ChatGPT Project.
-2. Run MCP Inspector against a local Worker and verify tool discovery and tool execution.
-3. Configure a Cloudflare Workers Free project and secret only if the user chooses to deploy.
-4. Create and bind D1 only if persistent lesson storage is needed.
-5. Add an OAuth authorization layer before distribution beyond private/test use.
-6. Keep PR #1 in draft until the MCP integration test and security review pass.
+2. Configure Cloudflare Workers Free only when ready to host the private MCP endpoint.
+3. Create and bind D1 only if persistent technical lessons are needed.
+4. Implement OAuth before any wider multi-user distribution.
+5. Keep PR #1 in draft until a separate security review and deployment configuration review are complete.
 
 ## Definition of done for the initial MVP
 
-- CI passes.
-- MCP Inspector discovers all six tools.
+- CI passes on the final PR head.
+- MCP Inspector or the equivalent official MCP client discovers all six tools.
 - Valid token succeeds; missing/invalid token is rejected.
 - Contract, plan audit, diff review, and delivery-gate cases pass.
 - D1 save/search works when configured and clearly reports when unavailable.
