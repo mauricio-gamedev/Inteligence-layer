@@ -132,6 +132,7 @@ async function run() {
   const { tools } = await withTimeout(client.listTools(), "MCP tools/list");
   const names = tools.map((tool) => tool.name).sort();
   assert.deepEqual(names, [
+    "analyze_requirement_quality",
     "audit_implementation_plan",
     "create_project_contract",
     "record_technical_lesson",
@@ -161,6 +162,32 @@ async function run() {
   }), "create_project_contract tool/call");
   const contractResult = parseToolJson(contractCall, "create_project_contract");
   assert.equal(contractResult.readiness, "READY_FOR_PLAN");
+
+
+  const qualityCall = await withTimeout(client.callTool({
+    name: "analyze_requirement_quality",
+    arguments: {
+      contract: {
+        projectName: "MCP requirement quality smoke test",
+        goal: "Provide a fast and easy to use app.",
+        requirements: [
+          { id: "REQ-Q1", statement: "The app should be fast and intuitive.", priority: "must" },
+        ],
+        acceptanceCriteria: [
+          {
+            id: "AC-Q1",
+            description: "The app feels smooth.",
+            required: true,
+            coversRequirementIds: ["REQ-Q1"],
+          },
+        ],
+      },
+    },
+  }), "analyze_requirement_quality tool/call");
+  const qualityResult = parseToolJson(qualityCall, "analyze_requirement_quality");
+  assert.equal(qualityResult.readiness, "REVIEW_RECOMMENDED");
+  assert.ok(qualityResult.findings.some((finding) => finding.code === "vague-language"));
+  assert.ok(qualityResult.findings.some((finding) => finding.code === "criterion-not-verifiable"));
 
   const planCall = await withTimeout(client.callTool({
     name: "audit_implementation_plan",
@@ -248,7 +275,7 @@ async function run() {
   const searchResult = parseToolJson(searchCall, "search_technical_lessons");
   assert.equal(searchResult.storageAvailable, false);
 
-  console.log("MCP integration passed: auth gate, initialize, 6 tools discovered, 7 tool invocations, delivery gate, and memory secret filter.");
+  console.log("MCP integration passed: auth gate, initialize, 7 tools discovered, 8 tool invocations, requirement quality analysis, delivery gate, and memory secret filter.");
 }
 
 async function cleanup() {
