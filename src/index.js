@@ -170,12 +170,39 @@ function handlePreflight(request, origin, allowedOrigins) {
   }), origin);
 }
 
+function getAllowedHostnames(env) {
+  return String(env.MCP_ALLOWED_HOSTNAMES ?? "")
+    .split(",")
+    .map((hostname) => hostname.trim())
+    .filter(Boolean)
+    .filter((hostname) => {
+      try {
+        const parsed = new URL("https://" + hostname);
+        return parsed.hostname === hostname
+          && parsed.port === ""
+          && parsed.username === ""
+          && parsed.password === "";
+      } catch {
+        return false;
+      }
+    });
+}
+
 const handlerCache = new WeakMap();
 
 function getMcpHandler(env) {
   let handler = handlerCache.get(env);
   if (!handler) {
-    handler = createMcpHandler(() => createServer(env), { route: "/mcp" });
+    const allowedOriginHostnames = [...new Set(
+      getAllowedOrigins(env).map((origin) => new URL(origin).hostname),
+    )];
+    const allowedHostnames = getAllowedHostnames(env);
+    handler = createMcpHandler(() => createServer(env), {
+      route: "/mcp",
+      corsOptions: false,
+      allowedOriginHostnames,
+      ...(allowedHostnames.length > 0 ? { allowedHostnames } : {}),
+    });
     handlerCache.set(env, handler);
   }
   return handler;
