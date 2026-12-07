@@ -119,7 +119,7 @@ test("diff scanner reports selected risk patterns without claiming certainty", (
   const result = scanDiff('const api_key = "sk-example-secret-value";\nconst options = { rejectUnauthorized: false };');
   assert.ok(result.findings.some((finding) => finding.id === "possible-secret"));
   assert.ok(result.findings.some((finding) => finding.id === "tls-verification-disabled"));
-  assert.match(result.note, /is proof of a defect/);
+  assert.match(result.note, /not proof of a defect/);
 });
 
 test("implementation review returns traceability and test checklist", () => {
