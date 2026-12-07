@@ -12,7 +12,7 @@
     "deploy": "wrangler deploy",
     "test": "node --test tests/*.test.js",
     "check:worker": "wrangler deploy --dry-run",
-    "check": "node --check src/index.js && node --check src/engine.js && npm test && npm run check:worker && npm run test:integration",
+    "check": "node --check src/index.js && node --check src/engine.js && node --check src/requirement-quality.js && npm test && npm run check:worker && npm run test:integration",
     "test:integration": "node scripts/mcp-smoke-test.js"
   },
   "dependencies": {
