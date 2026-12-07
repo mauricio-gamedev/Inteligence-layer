@@ -208,7 +208,7 @@ async function run() {
 
   client = new Client({ name: "intelligence-layer-smoke-test", version: "1.0.0" });
   transport = new StreamableHTTPClientTransport(new URL(baseUrl + "/mcp"), {
-    requestInit: { headers: { Authorization: "bEaReR " + token } },
+    requestInit: { headers: { Authorization: "bEaReR " + token, Origin: "https://console.example.test" } },
     redirectPolicy: "same-origin",
   });
 
