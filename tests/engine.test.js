@@ -8,6 +8,7 @@ import {
   verifyDelivery,
   inspectTechnicalLesson,
 } from "../src/engine.js";
+import { analyzeAdvancedChangeRisks } from "../src/advanced-review.js";
 import { analyzeRequirementQuality } from "../src/requirement-quality.js";
 
 function sampleContractInput() {
@@ -362,4 +363,90 @@ test("recognizes vague quality terms written in Portuguese", () => {
   assert.ok(finding);
   assert.ok(finding.matchedTerms.includes("fast"));
   assert.ok(finding.matchedTerms.includes("easy"));
+});
+
+
+test("advanced review flags dynamically concatenated SQL queries with line locations", () => {
+  const result = analyzeAdvancedChangeRisks([
+    'db.query("SELECT * FROM users WHERE id = " + req.query.id);',
+    'db.query("SELECT * FROM users WHERE active = 1");',
+  ].join("\n"));
+  const finding = result.findings.find((item) => item.id === "possible-sql-injection");
+  assert.ok(finding);
+  assert.deepEqual(finding.lineNumbers, [1]);
+  assert.equal(finding.severity, "high");
+  assert.equal(result.verificationChecklist[0].findingId, "possible-sql-injection");
+});
+
+test("advanced review detects shell command construction from dynamic values", () => {
+  const result = analyzeAdvancedChangeRisks('exec("convert " + req.body.filename);');
+  assert.ok(result.findings.some((item) => item.id === "possible-shell-command-injection"));
+});
+
+test("advanced review differentiates a generic DOM sink from same-line untrusted input", () => {
+  const result = analyzeAdvancedChangeRisks([
+    "element.innerHTML = trustedTemplate;",
+    "element.innerHTML = req.body.html;",
+  ].join("\n"));
+  const finding = result.findings.find((item) => item.id === "possible-dom-xss");
+  assert.ok(finding);
+  assert.deepEqual(finding.lineNumbers, [1, 2]);
+  assert.equal(finding.severity, "high");
+});
+
+test("advanced review detects user-controlled outbound request destinations", () => {
+  const result = analyzeAdvancedChangeRisks('await fetch(req.query.url);');
+  assert.ok(result.findings.some((item) => item.id === "possible-ssrf"));
+});
+
+test("advanced review detects file access built from request-controlled paths", () => {
+  const result = analyzeAdvancedChangeRisks('fs.readFile(path.join(root, req.params.file));');
+  assert.ok(result.findings.some((item) => item.id === "possible-path-traversal"));
+});
+
+test("advanced review detects request-controlled redirect destinations", () => {
+  const result = analyzeAdvancedChangeRisks('res.redirect(req.query.next);');
+  assert.ok(result.findings.some((item) => item.id === "possible-open-redirect"));
+});
+
+test("advanced review flags weak randomness in secret contexts, not unrelated animation code", () => {
+  const result = analyzeAdvancedChangeRisks([
+    "const sessionToken = Math.random();",
+    "const animationOffset = Math.random();",
+  ].join("\n"));
+  const finding = result.findings.find((item) => item.id === "weak-randomness-for-secret");
+  assert.ok(finding);
+  assert.deepEqual(finding.lineNumbers, [1]);
+});
+
+test("advanced review scans only added lines and keeps new-file line numbers", () => {
+  const diff = [
+    "diff --git a/src/routes.js b/src/routes.js",
+    "--- a/src/routes.js",
+    "+++ b/src/routes.js",
+    "@@ -1,1 +1,3 @@",
+    '-res.redirect(req.query.next);',
+    "+const safe = true;",
+    "+await fetch(req.query.url);",
+    "+element.innerHTML = req.body.html;",
+  ].join("\n");
+  const result = analyzeAdvancedChangeRisks(diff);
+  assert.equal(result.scanMode, "unified-diff-added-lines");
+  const ssrf = result.findings.find((item) => item.id === "possible-ssrf");
+  const xss = result.findings.find((item) => item.id === "possible-dom-xss");
+  assert.deepEqual(ssrf.lineNumbers, [2]);
+  assert.deepEqual(xss.lineNumbers, [3]);
+});
+
+test("implementation review embeds advanced risk findings and prioritizes high-risk review", () => {
+  const contract = createProjectContract(sampleContractInput()).contract;
+  const result = reviewImplementationChange({
+    contract,
+    changedFiles: ["src/routes.js"],
+    diffText: "+await fetch(req.query.url);",
+  });
+  assert.equal(result.reviewStatus, "REQUIRES_HIGH_PRIORITY_REVIEW");
+  assert.ok(result.advancedRiskReview.findings.some((item) => item.id === "possible-ssrf"));
+  assert.ok(result.advancedRiskReview.verificationChecklist.length > 0);
+  assert.match(result.advancedRiskReview.note, /do not perform AST parsing/);
 });
