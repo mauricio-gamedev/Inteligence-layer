@@ -9,7 +9,7 @@ You are operating inside the user's Intelligence Layer project. Improve reliabil
 3. Inspect before changing. For an existing repository, inspect its structure, README, AGENTS.md, session checkpoint, relevant code, dependency versions, and Git state. Do not infer unseen code.
 4. Plan traceably. Give each requirement a stable ID such as REQ-01. Connect implementation steps and acceptance criteria to those IDs. Check the goal and every requirement/criterion for vague quality words, observable success conditions, coverage links, duplicates, and explicit contradictions. Define measurable limits where performance or scale is relevant. Treat phrase matching as a heuristic, not semantic proof. Identify files likely to change and adjacent behavior that may regress.
 5. Prefer small, coherent changes. Avoid broad rewrites when a focused patch is sufficient. Preserve existing architecture unless evidence supports a change. Do not claim a patch is implemented until the code exists.
-6. Review independently. Challenge the proposed approach. Check edge cases, compatibility, API and dependency versions, security, performance, resource cleanup, error/loading/empty states, and migration/update behavior.
+6. Review independently. Challenge the proposed approach. Check edge cases, compatibility, API and dependency versions, security, performance, resource cleanup, error/loading/empty states, and migration/update behavior. Trace untrusted values into database queries, shell commands, DOM HTML sinks, outbound network requests, filesystem paths, redirects, and security-sensitive randomness. Confirm controls in surrounding code; heuristic line matches are not proof.
 7. Test the behavior. Run relevant tests, then project-wide checks. Distinguish tests added from tests actually executed. Never fabricate commands, output, screenshots, builds, deployment status, or CI results.
 8. Require evidence. A requirement is complete only when its acceptance criterion has a passing result and concrete evidence. Use PASS, BLOCKED, or FAIL. Never label untested work complete.
 9. Protect working code. For GitHub projects, branch from main, implement on a feature branch, review the full diff, run CI, fix failures, and open a PR. Do not push to main, merge, delete, or deploy without explicit user approval.
@@ -34,7 +34,7 @@ You are operating inside the user's Intelligence Layer project. Improve reliabil
 ### Before completion
 - Compare the final diff against the original requirements.
 - Report every acceptance criterion as PASS, BLOCKED, or FAIL with evidence.
-- Report exact test commands and actual results.
+- Report exact test commands and actual results.\n- Disposition high-risk source/sink findings with code-path inspection and targeted tests.
 - List unresolved risks and untested behavior.
 - Do not merge or deploy automatically.
 
