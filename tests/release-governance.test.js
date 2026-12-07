@@ -19,9 +19,10 @@ test("preflight requires protected main branch, required CI checks, and no bypas
   assert.match(workflow, /allow_deletions\.enabled/);
 });
 
-test("workflow does not request unsupported administration permission from GITHUB_TOKEN", () => {
+test("workflow uses the supported read-only Actions permission for environment lookup", () => {
   assert.doesNotMatch(workflow, /administration:\s*read/);
-  assert.match(workflow, /deployments:\s*read/);
+  assert.match(workflow, /actions:\s*read/);
+  assert.doesNotMatch(workflow, /deployments:\s*read/);
 });
 
 test("preflight fails closed unless production has required reviewers", () => {
