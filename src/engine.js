@@ -1,3 +1,6 @@
+import { extractScannableLines } from "./diff-utils.js";
+import { analyzeAdvancedChangeRisks } from "./advanced-review.js";
+
 const PRIORITY_RANK = { must: 3, should: 2, could: 1 };
 
 function uniqueById(items, label) {
@@ -221,36 +224,6 @@ const DIFF_RULES = [
   },
 ];
 
-function extractScannableLines(diffText) {
-  const lines = String(diffText ?? "").split(/\r?\n/);
-  const hasUnifiedHunks = lines.some((line) => line.startsWith("@@ "));
-  if (!hasUnifiedHunks) {
-    return {
-      mode: "plain-text",
-      lines: lines.map((content, index) => ({ lineNumber: index + 1, content })),
-    };
-  }
-
-  const scannable = [];
-  let newLineNumber = 1;
-  for (const line of lines) {
-    const hunk = line.match(/^@@ .* \+(\d+)(?:,\d+)? @@/);
-    if (hunk) {
-      newLineNumber = Number(hunk[1]);
-      continue;
-    }
-    if (line.startsWith("+++") || line.startsWith("---") || line.startsWith("\\")) continue;
-    if (line.startsWith("+")) {
-      scannable.push({ lineNumber: newLineNumber, content: line.slice(1) });
-      newLineNumber += 1;
-    } else if (line.startsWith(" ")) {
-      newLineNumber += 1;
-    }
-  }
-
-  return { mode: "unified-diff-added-lines", lines: scannable };
-}
-
 export function scanDiff(diffText) {
   const text = String(diffText ?? "");
   const extracted = extractScannableLines(text);
@@ -351,6 +324,7 @@ function analyzeChangedFileImpact(changedFiles) {
 export function reviewImplementationChange({ contract, changedFiles, implementationSummary, diffText, testsRun }) {
   const scan = scanDiff(diffText);
   const impactAnalysis = analyzeChangedFileImpact(changedFiles);
+  const advancedRiskReview = analyzeAdvancedChangeRisks(diffText);
   const criteria = contract?.acceptanceCriteria ?? [];
   const checklist = [
     {
@@ -392,9 +366,10 @@ export function reviewImplementationChange({ contract, changedFiles, implementat
     acceptanceCriteriaToVerify: mandatoryCriteria.map((criterion) => ({ id: criterion.id, description: criterion.description })),
     testsRun: testsRun ?? [],
     staticScan: scan,
+    advancedRiskReview,
     impactAnalysis,
     reviewChecklist: checklist,
-    reviewStatus: scan.findings.some((finding) => finding.severity === "critical" || finding.severity === "high")
+    reviewStatus: [scan, advancedRiskReview].some((analysis) => analysis.findings.some((finding) => finding.severity === "critical" || finding.severity === "high"))
       ? "REQUIRES_HIGH_PRIORITY_REVIEW"
       : "REVIEW_REQUIRED",
     limitation: "This tool does not compile or execute the project and does not independently understand an entire repository. Supply the relevant diff and actual test evidence; use a separate code review for semantic correctness.",
