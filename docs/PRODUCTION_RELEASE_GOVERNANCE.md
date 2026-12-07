@@ -6,17 +6,20 @@ This phase adds a fail-closed release gate to the production deployment workflow
 
 Configure these controls in **Settings** before the production workflow is allowed to deploy.
 
-### 1. Protect `main`
+### 1. Protect `main` with classic branch protection
 
-Open **Settings → Rules → Rulesets** (or **Settings → Branches** for classic branch protection) and create a rule targeting the default branch `main`.
+Open **Settings → Branches → Branch protection rules** and add a rule targeting the branch name `main`.
+
+The current preflight uses GitHub's classic branch-protection API. Repository Rulesets are not accepted by this implementation and must not be treated as satisfying this check.
 
 Require:
 - Pull requests before merging (direct pushes blocked).
 - At least one required status check from the repository CI workflow.
 - Rules enforced for administrators.
-- Force pushes and branch deletion blocked.
+- Force pushes blocked.
+- Branch deletion blocked.
 
-The deployment preflight queries GitHub's branch-protection API and fails closed unless pull requests, at least one required status check, and administrator enforcement are enabled. If the token cannot read the settings, deployment is blocked rather than assumed safe.
+The deployment preflight queries the classic branch-protection API and fails closed unless pull requests, at least one required status check, administrator enforcement, disabled force pushes, and disabled branch deletion are confirmed. If the token cannot read the settings, deployment is blocked rather than assumed safe.
 
 For a solo-maintained repository, a required PR does not require an approval from a second person. Do not configure an impossible reviewer count unless another eligible reviewer is available.
 
@@ -46,7 +49,7 @@ Do not put credentials in workflow YAML, repository files, logs, or pull-request
 ## Workflow release sequence
 
 1. A push to `main` matching deployment paths, or a manual dispatch from `main`, starts the workflow.
-2. `verify-release-governance` verifies branch protection and the production required-reviewer rule using the GitHub API.
+2. `verify-release-governance` verifies classic branch protection and the production required-reviewer rule using the GitHub API.
 3. If either control is missing, inaccessible, or malformed, the workflow fails before reaching the deployment job.
 4. If preflight passes, GitHub's `production` environment approval gate pauses the deploy job.
 5. Only after approval does the job validate Cloudflare configuration, install dependencies, dry-run the Worker, apply remote D1 migrations, deploy, and run the remote smoke test.
