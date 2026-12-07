@@ -101,7 +101,7 @@ async function applyLocalMigrations(wranglerEntrypoint) {
     migrationProcess.once("exit", resolveExit);
   });
   if (exitCode !== 0) {
-    throw new Error("Local D1 migration failed with exit code " + exitCode + ".\\n" + output);
+    throw new Error("Local D1 migration failed with exit code " + exitCode + ".\n" + output);
   }
   console.log("Local D1 migrations applied successfully.");
 }
@@ -114,9 +114,9 @@ async function run() {
   await writeFile(
     envFilePath,
     "MCP_ACCESS_TOKEN=" + token
-      + "\\nMCP_PREVIOUS_ACCESS_TOKEN=" + previousToken
-      + "\\nMCP_ALLOWED_ORIGINS=https://console.example.test"
-      + "\\n",
+      + "\nMCP_PREVIOUS_ACCESS_TOKEN=" + previousToken
+      + "\nMCP_ALLOWED_ORIGINS=https://console.example.test"
+      + "\n",
     { flag: "wx", mode: 0o600 },
   );
 
