@@ -125,7 +125,7 @@ function createServer(env) {
   server.registerTool(
     "review_implementation_change",
     {
-      description: "Review a supplied diff with rule-based risk signals, new-file line locations, and changed-path impact areas for dependencies, database schema, authentication, APIs, CI/deployment, native platform configuration, and tests. Unified diffs scan added lines only. Findings are signals, not proof; this tool does not compile or execute the project.",
+      description: "Review a supplied diff with rule-based and advanced source/sink risk signals, new-file line locations, and changed-path impact areas. Advanced checks flag possible dynamic SQL and shell injection, DOM HTML sinks, request-controlled outbound destinations, file paths, redirects, and weak randomness in secret contexts, with targeted verification guidance. Unified diffs scan added lines only. Signals are same-line heuristics, not proof or full data-flow analysis; this tool does not compile or execute the project.",
       inputSchema: z.object({
         contract: contractSchema,
         changedFiles: z.array(z.string().trim().min(1).max(500)).max(300),
