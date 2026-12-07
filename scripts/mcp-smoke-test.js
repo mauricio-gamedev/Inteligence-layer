@@ -344,8 +344,8 @@ async function run() {
     arguments: {
       category: "workflow",
       lesson: "D1 smoke marker " + process.pid + " persists a technical lesson.",
-      triggerContext: "A local Worker was tested without a D1 binding.",
-      preventiveAction: "Check database bindings before running memory integration tests.",
+      triggerContext: "A local D1 database received a smoke-test lesson.",
+      preventiveAction: "Verify both lesson insertion and search read-back in the D1 integration test.",
       tags: ["cloudflare", "d1"],
     },
   }), "safe record_technical_lesson tool/call");
