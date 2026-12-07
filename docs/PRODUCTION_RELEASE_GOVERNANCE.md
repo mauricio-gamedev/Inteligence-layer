@@ -64,7 +64,7 @@ Do not put credentials in workflow YAML, repository files, logs, or pull-request
 ## Workflow release sequence
 
 1. A push to `main` matching deployment paths, or a manual dispatch from `main`, starts the workflow.
-2. `verify-release-governance` verifies classic branch protection with `GOVERNANCE_READ_TOKEN` and the production required-reviewer rule with the built-in read-only `GITHUB_TOKEN`.
+2. `verify-release-governance` verifies classic branch protection with `GOVERNANCE_READ_TOKEN` and the production required-reviewer rule with the built-in `GITHUB_TOKEN` (`Actions: read`).
 3. If either control is missing, inaccessible, or malformed, the workflow fails before reaching the deployment job.
 4. If preflight passes, GitHub's `production` environment approval gate pauses the deploy job.
 5. Only after approval does the job validate Cloudflare configuration, install dependencies, dry-run the Worker, apply remote D1 migrations, deploy, and run the remote smoke test.
