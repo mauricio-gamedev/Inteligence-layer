@@ -182,6 +182,20 @@ async function run() {
   });
   assert.equal(blockedHeaderPreflight.status, 403, "Unknown CORS request headers must be rejected.");
 
+  const blockedMethod = await fetch(baseUrl + "/mcp", { method: "PUT" });
+  assert.equal(blockedMethod.status, 405);
+  assert.match(blockedMethod.headers.get("Allow") ?? "", /POST/);
+
+  const oversizedRequest = await fetch(baseUrl + "/mcp", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + token,
+    },
+    body: "x".repeat(200_001),
+  });
+  assert.equal(oversizedRequest.status, 413, "Requests above the declared content-length limit must be rejected.");
+
   const wrongToken = await fetch(baseUrl + "/mcp", {
     method: "POST",
     headers: {
