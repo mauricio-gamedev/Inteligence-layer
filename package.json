@@ -1,0 +1,28 @@
+{
+  "name": "intelligence-layer-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A free-first quality-engineering MCP server for requirement fidelity and evidence-based delivery.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test tests/*.test.js",
+    "check:worker": "wrangler deploy --dry-run",
+    "check": "node --check src/index.js && node --check src/engine.js && node --check src/diff-utils.js && node --check src/advanced-review.js && node --check src/requirement-quality.js && npm test && npm run check:worker && npm run test:integration",
+    "test:integration": "node scripts/mcp-smoke-test.js",
+    "db:migrate:local": "wrangler d1 migrations apply intelligence-layer-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply intelligence-layer-db --remote"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.35.0",
+    "zod": "4.2.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.102.0",
+    "@modelcontextprotocol/client": "2.4.0"
+  }
+}

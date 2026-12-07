@@ -2,34 +2,43 @@
 
 A free-first quality-engineering companion for AI-assisted project work.
 
-The project has two delivery modes:
+## Two operating modes
 
-- **ChatGPT Free Mode:** a Project instruction pack and reference playbook that work within a regular ChatGPT Project. This is the practical path for personal Free accounts.
-- **Remote MCP Mode:** a stateless MCP server for MCP-compatible clients, deployable on Cloudflare Workers' free tier. Direct custom-MCP installation in ChatGPT itself requires an eligible workspace plan, so it is not a prerequisite for using Free Mode.
+### ChatGPT Free Mode — recommended starting point
+Use a ChatGPT Project with persistent instructions and the playbook in this repository. It works without a custom GPT, paid API key, custom MCP connection, or second model.
 
-It improves process quality through explicit requirements, traceable plans, risk review, test evidence, and a delivery gate. It does not modify a model's weights or guarantee that a host model will invoke tools.
+- Setup: docs/FREE_MODE_SETUP.md
+- Project instructions: chatgpt-project/PROJECT_INSTRUCTIONS.md
+- Operating playbook: chatgpt-project/INTELLIGENCE_LAYER_PLAYBOOK.md
 
-## Repository status
+### Remote MCP Mode
+A stateless MCP server exposes deterministic engineering tools to compatible clients. It can be deployed on Cloudflare Workers Free. Direct installation of a custom MCP server in a personal ChatGPT Free account is not currently supported by OpenAI; this mode remains reusable with compatible MCP clients.
 
-The initial implementation is being established on a feature branch. See [docs/SESSION_CHECKPOINT.md](docs/SESSION_CHECKPOINT.md) for verified status and next steps.
+## MCP tools
 
-## Free-first principles
+| Tool | Purpose |
+|---|---|
+| create_project_contract | Normalize requirements, constraints, assumptions, non-goals, and acceptance criteria. |
+| analyze_requirement_quality | Flag vague wording, non-verifiable criteria, unmapped requirements, invalid links, and likely duplicates or contradictions. |
+| audit_implementation_plan | Detect uncovered requirements and invalid plan references. |
+| review_implementation_change | Scan added diff lines, flag advanced injection/trust-boundary risks with line locations and verification guidance, classify change-impact areas, and produce a review checklist. |
+| verify_delivery | Require passing evidence for every required acceptance criterion. |
+| record_technical_lesson | Persist safe reusable lessons when D1 is configured. |
+| search_technical_lessons | Retrieve stored lessons from D1. |
 
-- No paid model API calls in the MVP.
-- No paid hosting dependency.
-- Keep secrets out of Git.
-- Use GitHub Actions for CI.
-- Use ChatGPT Projects (available on Free) for persistent instructions and reference files.
-- Keep the MCP server independently useful for compatible clients.
+## Free-first stack
 
-## Quick links
+- ChatGPT Projects for the no-cost assistant workflow.
+- GitHub Actions for CI.
+- Cloudflare Workers Free for the optional MCP endpoint.
+- Optional Cloudflare D1 for technical lessons.
+- No external model API call by default.
 
-- [Free Mode setup](docs/FREE_MODE_SETUP.md)
-- [Project instructions](chatgpt-project/PROJECT_INSTRUCTIONS.md)
-- [Operating playbook](chatgpt-project/INTELLIGENCE_LAYER_PLAYBOOK.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Product brief](docs/PRODUCT_BRIEF.md)
-- [Engineering rules](AGENTS.md)
+## Development
+
+Requires Node.js 22+. Read AGENTS.md, then run npm install and npm run check. The full check runs unit tests, a Wrangler dry-run bundle, and an authenticated MCP protocol smoke test using an ephemeral local token. To run the Worker manually, set MCP_ACCESS_TOKEN (at least 32 characters) in .dev.vars before using /mcp. Never commit local secret files. Technical memory uses a versioned D1 schema and a best-effort credential-pattern filter; do not submit secrets or sensitive personal data. See docs/SECURITY_DEPLOYMENT.md before configuring a private deployment.
+
+See docs/ARCHITECTURE.md, docs/PRODUCT_BRIEF.md, docs/REQUIREMENT_QUALITY.md, docs/ADVANCED_CODE_REVIEW.md, docs/SECURITY_DEPLOYMENT.md, docs/TESTING.md, and docs/SESSION_CHECKPOINT.md.
 
 ## License
 

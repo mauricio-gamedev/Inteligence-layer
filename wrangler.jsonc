@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "intelligence-layer-mcp",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": {
+    "MCP_MAX_REQUEST_BYTES": "200000"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "intelligence-layer-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "preview_database_id": "local-intelligence-layer-db",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
