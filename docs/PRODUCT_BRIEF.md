@@ -23,7 +23,8 @@ Provide a quality-engineering companion that improves requirement fidelity, impl
 
 ## MVP scope
 - Structured project contracts and requirement-to-plan traceability.
-- Rule-based diff scanning for selected risk patterns.
+- Rule-based scanning of added diff lines with new-file line locations.
+- Changed-path impact classification for dependencies, database schema, authentication/security, APIs, CI/deployment, native platform configuration, and tests.
 - Evidence-based delivery gate.
 - Duplicate and unknown verification-result detection.
 - Optional D1 technical memory.
