@@ -66,3 +66,16 @@ The `db:migrate:remote` script requires a real D1 database ID in `wrangler.jsonc
 - OAuth 2.1 authorization, production rate limiting, or multi-user access controls.
 - Remote deployment success or remote D1 persistence. The integration test proves only local D1 migration/write/read behavior.
 - Compatibility with a particular ChatGPT account or a host invoking tools automatically.
+
+
+## Authenticated remote deployment verification
+
+The production deployment workflow runs `npm run test:remote` after publishing the Worker. It uses the repository's `MCP_ACCESS_TOKEN` secret and the configured remote MCP URL to check:
+
+1. The public health endpoint reports the expected service, healthy status, authentication enabled, and an available D1 binding.
+2. An unauthenticated MCP request is rejected with HTTP 401.
+3. The official Streamable HTTP MCP client completes the authenticated initialize handshake and discovers exactly seven tools.
+4. The contract, requirement-quality, plan-audit, implementation-review, and delivery-verification tools execute successfully.
+5. The technical-memory search can read remote D1. A single clearly labeled deployment-verification lesson is written only if it does not already exist, then read back.
+
+The remote test never prints or exposes the bearer token. It is separate from the local test: the local test uses ephemeral credentials and local D1, while this remote test verifies the actual deployed Cloudflare resources.

@@ -100,6 +100,12 @@ jobs:
         if: steps.credentials.outputs.configured == 'true'
         run: npx wrangler deploy --config wrangler.deploy.jsonc --secrets-file .secrets.deploy
 
+      - name: Verify deployed MCP endpoint
+        if: steps.credentials.outputs.configured == 'true'
+        env:
+          MCP_REMOTE_URL: https://intelligence-layer-mcp.miojoplays.workers.dev/mcp
+        run: npm run test:remote
+
       - name: Remove temporary deployment files
         if: always()
         run: rm -f .secrets.deploy wrangler.deploy.jsonc

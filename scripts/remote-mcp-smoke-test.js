@@ -1,0 +1,203 @@
+import assert from "node:assert/strict";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+
+const endpoint = process.env.MCP_REMOTE_URL;
+const token = process.env.MCP_ACCESS_TOKEN;
+const tokenPattern = /^[A-Za-z0-9_-]{32,256}$/;
+const expectedTools = [
+  "analyze_requirement_quality",
+  "audit_implementation_plan",
+  "create_project_contract",
+  "record_technical_lesson",
+  "review_implementation_change",
+  "search_technical_lessons",
+  "verify_delivery",
+].sort();
+const persistentMarker = "Intelligence Layer remote deployment smoke-test marker";
+
+if (!endpoint) throw new Error("MCP_REMOTE_URL is required.");
+if (!tokenPattern.test(token ?? "")) {
+  throw new Error("MCP_ACCESS_TOKEN must be a 32–256 character URL-safe token.");
+}
+
+const endpointUrl = new URL(endpoint);
+assert.equal(endpointUrl.protocol, "https:", "Remote MCP endpoint must use HTTPS.");
+assert.equal(endpointUrl.pathname, "/mcp", "MCP_REMOTE_URL must point to the /mcp route.");
+
+async function withTimeout(promise, label, timeoutMs = 20_000) {
+  let timeout;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error(label + " timed out after " + timeoutMs + "ms.")), timeoutMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function parseToolJson(result, toolName) {
+  assert.notEqual(result.isError, true, toolName + " returned an MCP tool error.");
+  const block = result.content?.find((item) => item.type === "text" && typeof item.text === "string");
+  assert.ok(block, toolName + " did not return a text content block.");
+  return JSON.parse(block.text);
+}
+
+async function run() {
+  const healthUrl = new URL("/health", endpointUrl);
+  const healthResponse = await fetch(healthUrl, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
+  assert.equal(healthResponse.status, 200, "Remote health endpoint must return HTTP 200.");
+  const health = await healthResponse.json();
+  assert.equal(health.service, "intelligence-layer-mcp");
+  assert.equal(health.status, "ok");
+  assert.equal(health.memoryAvailable, true, "Remote D1 binding must be available.");
+  assert.equal(health.authenticationConfigured, true, "Worker authentication must be configured.");
+
+  const unauthenticated = await fetch(endpointUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  assert.equal(unauthenticated.status, 401, "Remote MCP must reject requests without a bearer token.");
+
+  const client = new Client({ name: "intelligence-layer-remote-smoke-test", version: "1.0.0" });
+  const transport = new StreamableHTTPClientTransport(endpointUrl, {
+    requestInit: { headers: { Authorization: "Bearer " + token } },
+    redirectPolicy: "same-origin",
+  });
+  let toolCalls = 0;
+
+  try {
+    await withTimeout(client.connect(transport), "Remote MCP initialize handshake");
+    const discovered = await withTimeout(client.listTools(), "Remote MCP tools/list");
+    const names = discovered.tools.map((tool) => tool.name).sort();
+    assert.deepEqual(names, expectedTools, "Remote MCP must expose exactly the seven expected tools.");
+
+    async function callTool(name, args) {
+      const raw = await withTimeout(client.callTool({ name, arguments: args }), name + " tool/call");
+      toolCalls += 1;
+      return parseToolJson(raw, name);
+    }
+
+    const contractResult = await callTool("create_project_contract", {
+      projectName: "Remote MCP deployment verification",
+      goal: "Verify authenticated remote MCP tool execution after deployment.",
+      requirements: [
+        { id: "REQ-REMOTE-1", statement: "The deployed MCP endpoint accepts authenticated tool calls.", priority: "must" },
+      ],
+      constraints: ["Use only the existing Cloudflare Worker and D1 resources."],
+      acceptanceCriteria: [
+        {
+          id: "AC-REMOTE-1",
+          description: "The remote MCP client discovers tools and completes authenticated calls.",
+          required: true,
+          coversRequirementIds: ["REQ-REMOTE-1"],
+        },
+      ],
+    });
+    assert.equal(contractResult.readiness, "READY_FOR_PLAN");
+    assert.ok(contractResult.contract);
+
+    const qualityResult = await callTool("analyze_requirement_quality", {
+      contract: {
+        projectName: "Remote requirement-quality verification",
+        goal: "Provide a fast and easy to use app.",
+        requirements: [
+          { id: "REQ-Q1", statement: "The app should be fast and intuitive.", priority: "must" },
+        ],
+        acceptanceCriteria: [
+          { id: "AC-Q1", description: "The app feels smooth.", required: true, coversRequirementIds: ["REQ-Q1"] },
+        ],
+      },
+    });
+    assert.ok(Array.isArray(qualityResult.findings));
+
+    const planResult = await callTool("audit_implementation_plan", {
+      contract: contractResult.contract,
+      planSteps: [
+        {
+          id: "STEP-REMOTE-1",
+          description: "Connect to the deployed MCP endpoint and invoke its authenticated tool.",
+          coversRequirementIds: ["REQ-REMOTE-1"],
+        },
+      ],
+    });
+    assert.equal(planResult.status, "READY_FOR_IMPLEMENTATION");
+
+    const reviewResult = await callTool("review_implementation_change", {
+      contract: contractResult.contract,
+      changedFiles: ["src/index.js", "migrations/0001_technical_lessons.sql"],
+      implementationSummary: "Exercise the deployed implementation-review tool through the remote MCP transport.",
+      diffText: [
+        "diff --git a/src/example.js b/src/example.js",
+        "--- a/src/example.js",
+        "+++ b/src/example.js",
+        "@@ -1 +1,2 @@",
+        "+const value = input;",
+      ].join("\n"),
+    });
+    assert.ok(reviewResult.staticScan);
+    assert.ok(reviewResult.impactAnalysis);
+
+    const deliveryResult = await callTool("verify_delivery", {
+      contract: contractResult.contract,
+      results: [
+        {
+          criterionId: "AC-REMOTE-1",
+          status: "passed",
+          evidence: "Remote authenticated MCP initialize, tools/list, and tools/call completed.",
+        },
+      ],
+    });
+    assert.equal(deliveryResult.decision, "PASS");
+
+    let memoryResult = await callTool("search_technical_lessons", {
+      query: persistentMarker,
+      category: "deployment",
+      limit: 5,
+    });
+    assert.equal(memoryResult.storageAvailable, true);
+
+    if (!memoryResult.lessons.some((lesson) => lesson.lesson === persistentMarker)) {
+      const recorded = await callTool("record_technical_lesson", {
+        category: "deployment",
+        lesson: persistentMarker,
+        triggerContext: "The first authenticated remote deployment smoke test verified the live MCP endpoint.",
+        preventiveAction: "Keep the authenticated remote MCP smoke test in the deployment workflow.",
+        tags: ["deployment", "smoke-test"],
+      });
+      assert.equal(recorded.persisted, true);
+      assert.equal(recorded.storageAvailable, true);
+
+      memoryResult = await callTool("search_technical_lessons", {
+        query: persistentMarker,
+        category: "deployment",
+        limit: 5,
+      });
+      assert.ok(memoryResult.lessons.some((lesson) => lesson.lesson === persistentMarker));
+    }
+
+    console.log(
+      "Remote MCP verification passed: HTTPS health, D1 availability, unauthenticated 401, "
+      + "authenticated initialize, all 7 tools discovered, "
+      + toolCalls + " tool calls, contract creation, requirement analysis, plan audit, "
+      + "implementation review, delivery verification, and persistent D1 search.",
+    );
+  } finally {
+    try { await transport.terminateSession(); } catch {}
+    try { await client.close(); } catch {}
+  }
+}
+
+try {
+  await run();
+} catch (error) {
+  console.error(error instanceof Error ? error.stack : String(error));
+  process.exitCode = 1;
+}
