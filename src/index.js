@@ -122,7 +122,9 @@ function applySecurityHeaders(response, origin = null) {
   if (origin) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Expose-Headers", "Mcp-Session-Id, Mcp-Protocol-Version");
-    headers.append("Vary", "Origin");
+    const vary = new Set((headers.get("Vary") ?? "").split(",").map((value) => value.trim()).filter(Boolean));
+    vary.add("Origin");
+    headers.set("Vary", [...vary].join(", "));
   }
 
   return new Response(response.body, {
@@ -409,9 +411,16 @@ export default {
       });
     }
 
-    const contentLength = Number(request.headers.get("Content-Length"));
-    const maxRequestBytes = Number(env.MCP_MAX_REQUEST_BYTES ?? 200_000);
-    if (Number.isFinite(contentLength) && contentLength > maxRequestBytes) {
+    const contentLengthHeader = request.headers.get("Content-Length");
+    const contentLength = contentLengthHeader === null ? null : Number(contentLengthHeader);
+    const configuredMaxBytes = Number(env.MCP_MAX_REQUEST_BYTES ?? 200_000);
+    const maxRequestBytes = Number.isSafeInteger(configuredMaxBytes) && configuredMaxBytes >= 1_024
+      ? configuredMaxBytes
+      : 200_000;
+    if (contentLength !== null && (!Number.isSafeInteger(contentLength) || contentLength < 0)) {
+      return jsonError("Invalid Content-Length header.", 400, origin);
+    }
+    if (contentLength !== null && contentLength > maxRequestBytes) {
       return jsonError("Request body is too large.", 413, origin);
     }
 
