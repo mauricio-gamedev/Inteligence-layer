@@ -24,7 +24,7 @@ The smoke test starts `wrangler dev` on an ephemeral local port and writes a tem
 
 1. Confirms the unauthenticated and wrong-token requests receive HTTP 401.
 2. Connects using the official `@modelcontextprotocol/client` Streamable HTTP transport.
-3. Runs the MCP initialize handshake and discovers all six registered tools.
+3. Runs the MCP initialize handshake and discovers all six registered tools, including added-line location reporting and changed-path impact classification from the review tool.
 4. Calls project-contract creation, plan audit, implementation review, and delivery verification.
 5. Checks that credential-like text is blocked from technical memory.
 6. Confirms memory operations report non-persistence when D1 is absent.
