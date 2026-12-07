@@ -200,6 +200,7 @@ async function run() {
 
   await withTimeout(client.connect(transport), "MCP initialize handshake");
   const { tools } = await withTimeout(client.listTools(), "MCP tools/list");
+  const names = tools.map((tool) => tool.name).sort();
 
   previousClient = new Client({ name: "intelligence-layer-rotation-test", version: "1.0.0" });
   previousTransport = new StreamableHTTPClientTransport(new URL(baseUrl + "/mcp"), {
@@ -209,7 +210,6 @@ async function run() {
   await withTimeout(previousClient.connect(previousTransport), "previous-token MCP handshake");
   const previousTools = await withTimeout(previousClient.listTools(), "previous-token tools/list");
   assert.deepEqual(previousTools.tools.map((tool) => tool.name).sort(), names);
-  const names = tools.map((tool) => tool.name).sort();
   assert.deepEqual(names, [
     "analyze_requirement_quality",
     "audit_implementation_plan",
