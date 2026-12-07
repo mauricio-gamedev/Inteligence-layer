@@ -23,17 +23,17 @@ Add a fail-closed production release gate without changing Worker runtime behavi
 
 ## Validation status
 
-Earlier static CI runs passed. The workflow's unsupported `administration` permission declaration has been removed and replaced with the dedicated least-privilege token; this follow-up needs a fresh CI run.
-
-Static tests are intended to verify:
-- classic branch-protection API preflight,
-- dedicated governance read token and supported GITHUB_TOKEN permissions,
-- a required pull-request rule and required status check,
-- enforced administrator rules,
-- blocked force pushes and branch deletion,
-- production environment reviewer verification,
-- deploy job dependency on preflight,
-- the GitHub `production` environment approval gate.
+- CI run #198 passed after the workflow permission correction and security hardening.
+- Dependency installation and the repository's source/test validation step completed successfully.
+- Static tests verify:
+  - classic branch-protection API preflight,
+  - dedicated governance read token and supported GITHUB_TOKEN permissions,
+  - a required pull-request rule and required status check,
+  - enforced administrator rules,
+  - blocked force pushes and branch deletion,
+  - production environment reviewer verification,
+  - deploy job dependency on preflight,
+  - the GitHub `production` environment approval gate.
 
 Live GitHub Settings verification remains a runtime responsibility of the workflow. CI success alone does not prove those settings or the new secret are configured.
 
