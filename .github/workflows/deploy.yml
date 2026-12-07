@@ -94,7 +94,7 @@ jobs:
         if: steps.credentials.outputs.configured == 'true'
         run: |
           umask 077
-          printf 'MCP_ACCESS_TOKEN=%s\\n' "$MCP_ACCESS_TOKEN" > .secrets.deploy
+          printf 'MCP_ACCESS_TOKEN=%s' "$MCP_ACCESS_TOKEN" > .secrets.deploy
 
       - name: Deploy Worker with secrets
         if: steps.credentials.outputs.configured == 'true'
