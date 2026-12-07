@@ -24,7 +24,8 @@ Store it in a local `.dev.vars` file for development or a GitHub Actions secret 
 
 - Requests without an `Origin` header can use the bearer-token path for non-browser MCP clients.
 - When a request includes `Origin`, it must exactly match an entry in `MCP_ALLOWED_ORIGINS`. Use complete origins (scheme + host + optional port), not wildcard patterns, paths, or comma-free guesses.
-- Browser preflight accepts only GET, POST, DELETE and the headers used by the MCP Streamable HTTP transport. Unknown requested headers or origins are rejected.
+- The Cloudflare MCP handler independently validates the endpoint Host and the Origin hostname to protect against DNS rebinding. `MCP_ALLOWED_HOSTNAMES` is an optional comma-separated list of exact custom MCP endpoint hostnames, without scheme or port (for example, `mcp.example.com`). The handler derives allowed Origin hostnames from `MCP_ALLOWED_ORIGINS`; the Worker still enforces the full exact Origin string.
+- Browser preflight accepts only GET, POST, DELETE and the headers used by the MCP Streamable HTTP transport. Unknown requested headers or origins are rejected. The smoke test verifies both an allowed preflight and an authenticated MCP call carrying an allowed Origin.
 - The Worker adds `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and a restrictive `Permissions-Policy`.
 - MCP requests are limited by the declared `Content-Length` header to `MCP_MAX_REQUEST_BYTES` (200,000 by default). This is a declared-length guard, not a streaming body inspection system.
 - Rate limiting is not implemented in the Worker. Before enabling broad access, configure an appropriate Cloudflare rate-limit/WAF policy and monitor 401/403/413 responses and Worker errors.
@@ -34,7 +35,8 @@ Configure browser origins as a non-secret Worker variable. For example:
 ```json
 "vars": {
   "MCP_MAX_REQUEST_BYTES": "200000",
-  "MCP_ALLOWED_ORIGINS": "https://your-exact-client.example"
+  "MCP_ALLOWED_HOSTNAMES": "mcp.example.com",
+  "MCP_ALLOWED_ORIGINS": "https://app.example.com"
 }
 ```
 
