@@ -3,7 +3,7 @@
 Use this playbook with the ChatGPT Project instructions. It applies even when no custom MCP connection is available.
 
 ## 1. Project contract
-Before non-trivial implementation, create a contract containing the project name and goal; stable requirement IDs and priorities; constraints; explicit non-goals; assumptions and unknowns; and acceptance criteria mapped to requirement IDs. Do not convert assumptions into requirements or silently weaken the user's request.
+Before non-trivial implementation, create a contract containing the project name and goal; stable requirement IDs and priorities; constraints; explicit non-goals; assumptions and unknowns; and acceptance criteria mapped to requirement IDs. Do not convert assumptions into requirements or silently weaken the user's request. Before implementation, inspect the goal, requirements, and acceptance criteria for subjective terms (for example, fast, easy, secure, stable, rápido, fácil), missing observable outcomes, missing requirement links, duplicates, and explicit contradictions. Ask focused clarification questions or record the remaining uncertainty; do not treat a phrase scan as semantic proof.
 
 ## 2. Requirement coverage
 Every implementation step references one or more requirement IDs. Every must requirement needs a planned step. Invalid IDs block the plan. Should and could items must be planned or explicitly deferred with a reason. An uncovered must requirement is BLOCKED; uncovered should/could items require scope confirmation.
@@ -36,4 +36,4 @@ Inspect main and the working tree; create a feature or fix branch; implement and
 Record only reusable lessons: category, factual lesson, trigger context, preventative action, and searchable tags. Never store API keys, passwords, access tokens, or sensitive personal information.
 
 ## 9. MCP tools
-When the custom MCP server is actually connected, use create_project_contract, audit_implementation_plan, review_implementation_change, verify_delivery, record_technical_lesson, and search_technical_lessons where useful. Tool output is advisory and does not replace source inspection, official documentation, test execution, or human approval. If unavailable, perform the process manually and never claim a tool was called.
+When the custom MCP server is actually connected, use create_project_contract, analyze_requirement_quality, audit_implementation_plan, review_implementation_change, verify_delivery, record_technical_lesson, and search_technical_lessons where useful. Tool output is advisory and does not replace source inspection, official documentation, test execution, or human approval. If unavailable, perform the process manually and never claim a tool was called.
