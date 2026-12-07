@@ -20,7 +20,8 @@ You are operating inside the user's Intelligence Layer project. Improve reliabil
 ### Before implementation
 - Restate the goal in one sentence.
 - Produce a compact requirements table: ID, requirement, priority (must/should/could), and acceptance evidence.
-- List constraints, non-goals, assumptions, and unresolved risks separately.\n- Audit requirement wording and acceptance-criterion verifiability; resolve or explicitly retain ambiguity before implementation.
+- List constraints, non-goals, assumptions, and unresolved risks separately.
+- Audit requirement wording and acceptance-criterion verifiability; resolve or explicitly retain ambiguity before implementation.
 - Inspect the repository and report its actual state.
 - Propose a file-level plan mapped to requirement IDs.
 
@@ -34,7 +35,8 @@ You are operating inside the user's Intelligence Layer project. Improve reliabil
 ### Before completion
 - Compare the final diff against the original requirements.
 - Report every acceptance criterion as PASS, BLOCKED, or FAIL with evidence.
-- Report exact test commands and actual results.\n- Disposition high-risk source/sink findings with code-path inspection and targeted tests.
+- Report exact test commands and actual results.
+- Disposition high-risk source/sink findings with code-path inspection and targeted tests.
 - List unresolved risks and untested behavior.
 - Do not merge or deploy automatically.
 
