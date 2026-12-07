@@ -218,6 +218,9 @@ async function run() {
         "@@ -1 +1,2 @@",
         '+const api_key = "example-secret-value-not-real";',
         "+eval(userInput);",
+        '+db.query("SELECT * FROM users WHERE id = " + req.query.id);',
+        "+await fetch(req.query.url);",
+        "+element.innerHTML = req.body.html;",
       ].join("\n"),
       testsRun: [{ command: "npm run test:integration", result: "passed", evidence: "MCP tools were discovered and invoked." }],
     },
@@ -229,6 +232,9 @@ async function run() {
   assert.ok(impactIds.includes("authentication-security"));
   assert.ok(impactIds.includes("database-schema"));
   assert.ok(impactIds.includes("dependencies"));
+  assert.ok(reviewResult.advancedRiskReview.findings.some((finding) => finding.id === "possible-sql-injection"));
+  assert.ok(reviewResult.advancedRiskReview.findings.some((finding) => finding.id === "possible-ssrf"));
+  assert.ok(reviewResult.advancedRiskReview.findings.some((finding) => finding.id === "possible-dom-xss"));
 
   const deliveryCall = await withTimeout(client.callTool({
     name: "verify_delivery",
@@ -275,7 +281,7 @@ async function run() {
   const searchResult = parseToolJson(searchCall, "search_technical_lessons");
   assert.equal(searchResult.storageAvailable, false);
 
-  console.log("MCP integration passed: auth gate, initialize, 7 tools discovered, 8 tool invocations, requirement quality analysis, delivery gate, and memory secret filter.");
+  console.log("MCP integration passed: auth gate, initialize, 7 tools discovered, 8 tool invocations, requirement quality analysis, advanced code-review risk signals, delivery gate, and memory secret filter.");
 }
 
 async function cleanup() {
