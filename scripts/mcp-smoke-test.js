@@ -226,11 +226,11 @@ async function run() {
 }
 
 async function cleanup() {
-  if (client) {
-    try { await client.close(); } catch {}
-  }
   if (transport) {
     try { await transport.terminateSession(); } catch {}
+  }
+  if (client) {
+    try { await client.close(); } catch {}
   }
   if (workerProcess && workerProcess.exitCode === null) {
     workerProcess.kill("SIGTERM");
