@@ -191,7 +191,7 @@ async function run() {
         "@@ -1 +1,2 @@",
         '+const api_key = "example-secret-value-not-real";',
         "+eval(userInput);",
-      ].join("\\n"),
+      ].join("\n"),
       testsRun: [{ command: "npm run test:integration", result: "passed", evidence: "MCP tools were discovered and invoked." }],
     },
   }), "review_implementation_change tool/call");
