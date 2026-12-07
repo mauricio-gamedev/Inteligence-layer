@@ -8,6 +8,7 @@ import {
   verifyDelivery,
   inspectTechnicalLesson,
 } from "../src/engine.js";
+import { analyzeRequirementQuality } from "../src/requirement-quality.js";
 
 function sampleContractInput() {
   return {
@@ -263,4 +264,100 @@ test("implementation review identifies high-impact areas from changed file paths
   assert.ok(impactIds.includes("tests"));
   assert.ok(impactIds.includes("ci-deployment"));
   assert.deepEqual(result.impactAnalysis.unclassifiedFiles, ["src/components/home.tsx"]);
+});
+
+
+function sampleQualityContract() {
+  return {
+    projectName: "Quality Analyzer Test",
+    goal: "Preserve settings and make save failures visible.",
+    requirements: [
+      { id: "REQ-1", statement: "Keep existing settings after update.", priority: "must" },
+      { id: "REQ-2", statement: "Show an error when saving fails.", priority: "should" },
+    ],
+    acceptanceCriteria: [
+      { id: "AC-1", description: "Settings survive an update.", required: true, coversRequirementIds: ["REQ-1"] },
+      { id: "AC-2", description: "A save failure is visible.", required: true, coversRequirementIds: ["REQ-2"] },
+    ],
+  };
+}
+
+test("requirement quality analyzer returns no heuristic issues for concrete requirements", () => {
+  const result = analyzeRequirementQuality(sampleQualityContract());
+  assert.equal(result.readiness, "NO_HEURISTIC_ISSUES");
+  assert.equal(result.metrics.findingCount, 0);
+  assert.equal(result.metrics.unmappedRequirementCount, 0);
+});
+
+test("flags vague requirement language and subjective acceptance criteria", () => {
+  const contract = sampleQualityContract();
+  contract.requirements[0].statement = "The app should be fast and intuitive.";
+  contract.acceptanceCriteria[0].description = "The experience should feel smooth and easy.";
+  const result = analyzeRequirementQuality(contract);
+  assert.equal(result.readiness, "REVIEW_RECOMMENDED");
+  assert.ok(result.findings.some((item) => item.code === "vague-language" && item.itemId === "REQ-1"));
+  assert.ok(result.findings.some((item) => item.code === "criterion-not-verifiable" && item.itemId === "AC-1"));
+});
+
+test("does not flag a vague speed word when the same statement defines a numeric target", () => {
+  const contract = sampleQualityContract();
+  contract.requirements[0].statement = "Search must be fast and return results within 200 ms.";
+  contract.acceptanceCriteria[0].description = "Search responds within 200 ms.";
+  const result = analyzeRequirementQuality(contract);
+  assert.equal(result.findings.some((item) => item.itemId === "REQ-1" && item.code === "vague-language"), false);
+  assert.equal(result.findings.some((item) => item.itemId === "AC-1" && item.code === "criterion-not-verifiable"), false);
+});
+
+test("detects possible contradictory requirements without claiming semantic certainty", () => {
+  const contract = sampleQualityContract();
+  contract.requirements.push({
+    id: "REQ-3",
+    statement: "The app must not keep existing settings after update.",
+    priority: "must",
+  });
+  const result = analyzeRequirementQuality(contract);
+  const conflict = result.findings.find((item) => item.code === "possible-contradictory-requirements");
+  assert.equal(result.readiness, "NEEDS_REFINEMENT");
+  assert.deepEqual(conflict.relatedIds, ["REQ-1", "REQ-3"]);
+});
+
+test("identifies duplicate requirements after removing modal wording", () => {
+  const contract = sampleQualityContract();
+  contract.requirements.push({
+    id: "REQ-3",
+    statement: "The app should keep existing settings after update.",
+    priority: "should",
+  });
+  const result = analyzeRequirementQuality(contract);
+  assert.ok(result.findings.some((item) => item.code === "possible-duplicate-requirements"));
+  assert.equal(result.readiness, "REVIEW_RECOMMENDED");
+});
+
+test("detects unmapped must requirements and criteria with no requirement link", () => {
+  const contract = sampleQualityContract();
+  contract.requirements.push({
+    id: "REQ-3",
+    statement: "Export must preserve the selected file name.",
+    priority: "must",
+  });
+  contract.acceptanceCriteria.push({
+    id: "AC-3",
+    description: "The exported file appears in the chosen folder.",
+    required: true,
+    coversRequirementIds: [],
+  });
+  const result = analyzeRequirementQuality(contract);
+  assert.equal(result.readiness, "NEEDS_REFINEMENT");
+  assert.ok(result.findings.some((item) => item.code === "unmapped-requirement" && item.itemId === "REQ-3"));
+  assert.ok(result.findings.some((item) => item.code === "criterion-without-requirement-map" && item.itemId === "AC-3"));
+});
+
+test("recognizes vague quality terms written in Portuguese", () => {
+  const contract = sampleQualityContract();
+  contract.requirements[0].statement = "O aplicativo deve ser rápido e fácil de usar.";
+  const result = analyzeRequirementQuality(contract);
+  const finding = result.findings.find((item) => item.code === "vague-language" && item.itemId === "REQ-1");
+  assert.ok(finding);
+  assert.ok(finding.matchedTerms.includes("fast"));
+  assert.ok(finding.matchedTerms.includes("easy"));
 });
