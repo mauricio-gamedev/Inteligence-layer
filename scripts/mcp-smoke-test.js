@@ -14,6 +14,8 @@ const envFilePath = resolve(projectRoot, envFileName);
 let workerProcess;
 let client;
 let transport;
+let previousClient;
+let previousTransport;
 let workerOutput = "";
 
 async function findAvailablePort() {
@@ -79,13 +81,47 @@ function parseToolJson(result, toolName) {
   return JSON.parse(block.text);
 }
 
+async function applyLocalMigrations(wranglerEntrypoint) {
+  const migrationProcess = spawn(
+    process.execPath,
+    [wranglerEntrypoint, "d1", "migrations", "apply", "intelligence-layer-db", "--local", "--yes"],
+    {
+      cwd: projectRoot,
+      env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+
+  let output = "";
+  migrationProcess.stdout.on("data", (chunk) => { output += chunk.toString(); });
+  migrationProcess.stderr.on("data", (chunk) => { output += chunk.toString(); });
+
+  const exitCode = await new Promise((resolveExit, reject) => {
+    migrationProcess.once("error", reject);
+    migrationProcess.once("exit", resolveExit);
+  });
+  if (exitCode !== 0) {
+    throw new Error("Local D1 migration failed with exit code " + exitCode + ".\\n" + output);
+  }
+  console.log("Local D1 migrations applied successfully.");
+}
+
 async function run() {
   const port = await findAvailablePort();
   const baseUrl = "http://127.0.0.1:" + port;
 
-  await writeFile(envFilePath, "MCP_ACCESS_TOKEN=" + token + "\n", { flag: "wx", mode: 0o600 });
+  const previousToken = randomBytes(32).toString("base64url");
+  await writeFile(
+    envFilePath,
+    "MCP_ACCESS_TOKEN=" + token
+      + "\\nMCP_PREVIOUS_ACCESS_TOKEN=" + previousToken
+      + "\\nMCP_ALLOWED_ORIGINS=https://console.example.test"
+      + "\\n",
+    { flag: "wx", mode: 0o600 },
+  );
 
   const wranglerEntrypoint = resolve(projectRoot, "node_modules", "wrangler", "bin", "wrangler.js");
+  await applyLocalMigrations(wranglerEntrypoint);
   workerProcess = spawn(
     process.execPath,
     [wranglerEntrypoint, "dev", "--env-file", envFileName, "--ip", "127.0.0.1", "--port", String(port), "--log-level", "error"],
@@ -103,7 +139,7 @@ async function run() {
   const health = await waitForWorker(baseUrl);
   assert.equal(health.status, "ok");
   assert.equal(health.authenticationConfigured, true);
-  assert.equal(health.memoryAvailable, false);
+  assert.equal(health.memoryAvailable, true);
 
   const unauthorized = await fetch(baseUrl + "/mcp", {
     method: "POST",
@@ -111,6 +147,40 @@ async function run() {
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }),
   });
   assert.equal(unauthorized.status, 401, "Requests without a bearer token must be rejected.");
+
+  const preflight = await fetch(baseUrl + "/mcp", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://console.example.test",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "authorization,content-type,mcp-protocol-version",
+    },
+  });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), "https://console.example.test");
+  assert.equal(preflight.headers.get("Cache-Control"), "no-store, max-age=0");
+  assert.equal(preflight.headers.get("X-Content-Type-Options"), "nosniff");
+
+  const blockedOrigin = await fetch(baseUrl + "/mcp", {
+    method: "POST",
+    headers: {
+      Origin: "https://evil.example.test",
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + token,
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 3, method: "initialize", params: {} }),
+  });
+  assert.equal(blockedOrigin.status, 403, "Unlisted browser origins must be rejected.");
+
+  const blockedHeaderPreflight = await fetch(baseUrl + "/mcp", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://console.example.test",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "authorization,x-untrusted-header",
+    },
+  });
+  assert.equal(blockedHeaderPreflight.status, 403, "Unknown CORS request headers must be rejected.");
 
   const wrongToken = await fetch(baseUrl + "/mcp", {
     method: "POST",
@@ -124,12 +194,21 @@ async function run() {
 
   client = new Client({ name: "intelligence-layer-smoke-test", version: "1.0.0" });
   transport = new StreamableHTTPClientTransport(new URL(baseUrl + "/mcp"), {
-    requestInit: { headers: { Authorization: "Bearer " + token } },
+    requestInit: { headers: { Authorization: "bEaReR " + token } },
     redirectPolicy: "same-origin",
   });
 
   await withTimeout(client.connect(transport), "MCP initialize handshake");
   const { tools } = await withTimeout(client.listTools(), "MCP tools/list");
+
+  previousClient = new Client({ name: "intelligence-layer-rotation-test", version: "1.0.0" });
+  previousTransport = new StreamableHTTPClientTransport(new URL(baseUrl + "/mcp"), {
+    requestInit: { headers: { Authorization: "Bearer " + previousToken } },
+    redirectPolicy: "same-origin",
+  });
+  await withTimeout(previousClient.connect(previousTransport), "previous-token MCP handshake");
+  const previousTools = await withTimeout(previousClient.listTools(), "previous-token tools/list");
+  assert.deepEqual(previousTools.tools.map((tool) => tool.name).sort(), names);
   const names = tools.map((tool) => tool.name).sort();
   assert.deepEqual(names, [
     "analyze_requirement_quality",
@@ -264,27 +343,35 @@ async function run() {
     name: "record_technical_lesson",
     arguments: {
       category: "workflow",
-      lesson: "A Cloudflare D1 binding is required for persistent technical lessons.",
+      lesson: "D1 smoke marker " + process.pid + " persists a technical lesson.",
       triggerContext: "A local Worker was tested without a D1 binding.",
       preventiveAction: "Check database bindings before running memory integration tests.",
       tags: ["cloudflare", "d1"],
     },
   }), "safe record_technical_lesson tool/call");
   const safeLessonResult = parseToolJson(safeLessonCall, "record_technical_lesson");
-  assert.equal(safeLessonResult.persisted, false);
-  assert.equal(safeLessonResult.storageAvailable, false);
+  assert.equal(safeLessonResult.persisted, true);
+  assert.equal(safeLessonResult.storageAvailable, true);
 
   const searchCall = await withTimeout(client.callTool({
     name: "search_technical_lessons",
-    arguments: { query: "cloudflare", limit: 5 },
+    arguments: { query: "D1 smoke marker " + process.pid, limit: 5 },
   }), "search_technical_lessons tool/call");
   const searchResult = parseToolJson(searchCall, "search_technical_lessons");
-  assert.equal(searchResult.storageAvailable, false);
+  assert.equal(searchResult.storageAvailable, true);
+  assert.ok(searchResult.count >= 1);
+  assert.ok(searchResult.lessons.some((lesson) => lesson.id === safeLessonResult.record.id));
 
-  console.log("MCP integration passed: auth gate, initialize, 7 tools discovered, 8 tool invocations, requirement quality analysis, advanced code-review risk signals, delivery gate, and memory secret filter.");
+  console.log("MCP integration passed: auth gate, origin/CORS checks, token rotation, local D1 persistence, initialize, 7 tools discovered, 8 tool invocations, requirement quality analysis, advanced review, delivery gate, and memory secret filter.");
 }
 
 async function cleanup() {
+  if (previousTransport) {
+    try { await previousTransport.terminateSession(); } catch {}
+  }
+  if (previousClient) {
+    try { await previousClient.close(); } catch {}
+  }
   if (transport) {
     try { await transport.terminateSession(); } catch {}
   }
