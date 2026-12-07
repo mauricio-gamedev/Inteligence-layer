@@ -37,7 +37,7 @@ A stateless MCP server exposes deterministic engineering tools to compatible cli
 
 Requires Node.js 22+. Read AGENTS.md, then run npm install and npm run check. The full check runs unit tests, a Wrangler dry-run bundle, and an authenticated MCP protocol smoke test using an ephemeral local token. To run the Worker manually, set MCP_ACCESS_TOKEN (at least 32 characters) in .dev.vars before using /mcp. Never commit local secret files. Technical memory applies a best-effort credential-pattern filter; do not submit secrets or sensitive personal data.
 
-See docs/ARCHITECTURE.md, docs/PRODUCT_BRIEF.md, and docs/SESSION_CHECKPOINT.md.
+See docs/ARCHITECTURE.md, docs/PRODUCT_BRIEF.md, docs/TESTING.md, and docs/SESSION_CHECKPOINT.md.
 
 ## License
 
