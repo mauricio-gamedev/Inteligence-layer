@@ -20,7 +20,7 @@ A stateless MCP server exposes deterministic engineering tools to compatible cli
 |---|---|
 | create_project_contract | Normalize requirements, constraints, assumptions, non-goals, and acceptance criteria. |
 | audit_implementation_plan | Detect uncovered requirements and invalid plan references. |
-| review_implementation_change | Scan a diff for selected risk patterns and produce a review checklist. |
+| review_implementation_change | Scan added diff lines with line locations, detect selected risks, classify change-impact areas, and produce a review checklist. |
 | verify_delivery | Require passing evidence for every required acceptance criterion. |
 | record_technical_lesson | Persist safe reusable lessons when D1 is configured. |
 | search_technical_lessons | Retrieve stored lessons from D1. |
