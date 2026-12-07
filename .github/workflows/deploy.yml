@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "src/**"
+      - "scripts/**"
       - "migrations/**"
       - "wrangler.jsonc"
       - "package.json"
