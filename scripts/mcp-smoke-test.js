@@ -236,7 +236,7 @@ async function run() {
   const searchResult = parseToolJson(searchCall, "search_technical_lessons");
   assert.equal(searchResult.storageAvailable, false);
 
-  console.log("MCP integration passed: auth gate, initialize, 6 tools discovered, 6 tool calls, delivery gate, and memory secret filter.");
+  console.log("MCP integration passed: auth gate, initialize, 6 tools discovered, 7 tool invocations, delivery gate, and memory secret filter.");
 }
 
 async function cleanup() {
