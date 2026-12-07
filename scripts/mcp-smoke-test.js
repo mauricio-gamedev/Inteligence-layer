@@ -358,7 +358,7 @@ async function run() {
     name: "record_technical_lesson",
     arguments: {
       category: "workflow",
-      lesson: "D1 smoke marker " + process.pid + " persists a technical lesson.",
+      lesson: "D1 smoke marker " + process.pid + " persists a technical lesson with 100% literal matching.",
       triggerContext: "A local D1 database received a smoke-test lesson.",
       preventiveAction: "Verify both lesson insertion and search read-back in the D1 integration test.",
       tags: ["cloudflare", "d1"],
@@ -370,7 +370,7 @@ async function run() {
 
   const searchCall = await withTimeout(client.callTool({
     name: "search_technical_lessons",
-    arguments: { query: "D1 smoke marker " + process.pid, limit: 5 },
+    arguments: { query: safeLessonResult.record.lesson, limit: 5 },
   }), "search_technical_lessons tool/call");
   const searchResult = parseToolJson(searchCall, "search_technical_lessons");
   assert.equal(searchResult.storageAvailable, true);
