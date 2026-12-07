@@ -9,11 +9,13 @@ test("production deployment depends on a successful governance preflight", () =>
   assert.match(workflow, /deploy:[\s\S]*?needs:\s*verify-release-governance/);
 });
 
-test("preflight requires protected main branch and required CI checks", () => {
+test("preflight requires protected main branch, required CI checks, and no bypasses", () => {
   assert.match(workflow, /branches\/main\/protection/);
   assert.match(workflow, /required_pull_request_reviews/);
   assert.match(workflow, /required_status_checks/);
   assert.match(workflow, /enforce_admins\.enabled\s*==\s*true/);
+  assert.match(workflow, /allow_force_pushes\.enabled/);
+  assert.match(workflow, /allow_deletions\.enabled/);
 });
 
 test("preflight fails closed unless production has required reviewers", () => {
