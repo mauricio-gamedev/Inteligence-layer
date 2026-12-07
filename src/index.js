@@ -39,22 +39,133 @@ function textResult(data) {
   };
 }
 
-async function matchesBearerToken(candidate, expectedToken) {
-  if (!candidate || !expectedToken) return false;
+const TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,256}$/;
+const CORS_METHODS = ["GET", "POST", "DELETE"];
+const CORS_HEADERS = new Set([
+  "accept",
+  "authorization",
+  "content-type",
+  "last-event-id",
+  "mcp-protocol-version",
+  "mcp-session-id",
+]);
+
+function getConfiguredTokens(env) {
+  const primary = env.MCP_ACCESS_TOKEN;
+  const previous = env.MCP_PREVIOUS_ACCESS_TOKEN;
+
+  if (typeof primary !== "string" || !TOKEN_PATTERN.test(primary)) return null;
+  if (previous !== undefined && previous !== "" && (typeof previous !== "string" || !TOKEN_PATTERN.test(previous))) {
+    return null;
+  }
+
+  return previous && previous !== primary ? [primary, previous] : [primary];
+}
+
+async function matchesAnyBearerToken(candidate, expectedTokens) {
+  if (typeof candidate !== "string" || !TOKEN_PATTERN.test(candidate) || !expectedTokens?.length) {
+    return false;
+  }
 
   const encoder = new TextEncoder();
-  const [candidateDigest, expectedDigest] = await Promise.all([
-    crypto.subtle.digest("SHA-256", encoder.encode(candidate)),
-    crypto.subtle.digest("SHA-256", encoder.encode(expectedToken)),
-  ]);
+  const candidateDigest = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", encoder.encode(candidate)),
+  );
+  const expectedDigests = await Promise.all(expectedTokens.map(async (token) => (
+    new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(token)))
+  )));
 
-  const left = new Uint8Array(candidateDigest);
-  const right = new Uint8Array(expectedDigest);
-  let difference = 0;
-  for (let index = 0; index < left.length; index += 1) {
-    difference |= left[index] ^ right[index];
+  let matched = 0;
+  for (const expectedDigest of expectedDigests) {
+    let difference = 0;
+    for (let index = 0; index < candidateDigest.length; index += 1) {
+      difference |= candidateDigest[index] ^ expectedDigest[index];
+    }
+    matched |= Number(difference === 0);
   }
-  return difference === 0;
+
+  return matched === 1;
+}
+
+function parseBearerToken(authorization) {
+  if (typeof authorization !== "string" || authorization.length > 300) return null;
+  const match = authorization.match(/^Bearer ([A-Za-z0-9_-]{32,256})$/i);
+  return match?.[1] ?? null;
+}
+
+function getAllowedOrigins(env) {
+  return String(env.MCP_ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+    .filter((origin) => {
+      try {
+        const parsed = new URL(origin);
+        return (parsed.protocol === "https:" || parsed.protocol === "http:")
+          && parsed.origin === origin
+          && parsed.username === ""
+          && parsed.password === "";
+      } catch {
+        return false;
+      }
+    });
+}
+
+function applySecurityHeaders(response, origin = null) {
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "no-store, max-age=0");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("X-Frame-Options", "DENY");
+  headers.set("Referrer-Policy", "no-referrer");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+
+  if (origin) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Expose-Headers", "Mcp-Session-Id, Mcp-Protocol-Version");
+    headers.append("Vary", "Origin");
+  }
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+function jsonError(message, status, origin = null, extraHeaders = {}) {
+  return applySecurityHeaders(Response.json({ error: message }, {
+    status,
+    headers: extraHeaders,
+  }), origin);
+}
+
+function handlePreflight(request, origin, allowedOrigins) {
+  if (!origin || !allowedOrigins.includes(origin)) {
+    return jsonError("Origin is not allowed.", 403);
+  }
+
+  const requestedMethod = request.headers.get("Access-Control-Request-Method")?.toUpperCase();
+  if (!CORS_METHODS.includes(requestedMethod)) {
+    return jsonError("Requested CORS method is not allowed.", 403);
+  }
+
+  const requestedHeaders = (request.headers.get("Access-Control-Request-Headers") ?? "")
+    .split(",")
+    .map((header) => header.trim().toLowerCase())
+    .filter(Boolean);
+  if (requestedHeaders.some((header) => !CORS_HEADERS.has(header))) {
+    return jsonError("Requested CORS headers are not allowed.", 403);
+  }
+
+  return applySecurityHeaders(new Response(null, {
+    status: 204,
+    headers: {
+      "Access-Control-Allow-Methods": [...CORS_METHODS, "OPTIONS"].join(", "),
+      "Access-Control-Allow-Headers": "Accept, Authorization, Content-Type, Last-Event-ID, Mcp-Protocol-Version, Mcp-Session-Id",
+      "Access-Control-Max-Age": "600",
+      Vary: "Origin",
+    },
+  }), origin);
 }
 
 const handlerCache = new WeakMap();
@@ -267,32 +378,54 @@ function createServer(env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const origin = request.headers.get("Origin");
+    const allowedOrigins = getAllowedOrigins(env);
+
+    if (origin && !allowedOrigins.includes(origin)) {
+      return jsonError("Origin is not allowed.", 403);
+    }
 
     if (url.pathname === "/health" && request.method === "GET") {
-      return Response.json({
+      return applySecurityHeaders(Response.json({
         service: "intelligence-layer-mcp",
         version: "0.1.0",
         status: "ok",
         memoryAvailable: Boolean(env.DB),
-        authenticationConfigured: Boolean(env.MCP_ACCESS_TOKEN),
-      });
+        authenticationConfigured: getConfiguredTokens(env) !== null,
+      }), origin);
     }
 
     if (url.pathname !== "/mcp") {
-      return new Response("Not found", { status: 404 });
+      return jsonError("Not found.", 404, origin);
     }
 
-    const expectedToken = env.MCP_ACCESS_TOKEN?.trim();
-    if (!expectedToken || expectedToken.length < 32) {
-      return new Response("MCP endpoint is locked: configure MCP_ACCESS_TOKEN with at least 32 characters.", { status: 503 });
+    if (request.method === "OPTIONS") {
+      return handlePreflight(request, origin, allowedOrigins);
     }
 
-    const authorization = request.headers.get("Authorization") ?? "";
-    const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-    if (!(await matchesBearerToken(suppliedToken, expectedToken))) {
-      return new Response("Unauthorized", { status: 401 });
+    if (!CORS_METHODS.includes(request.method)) {
+      return jsonError("Method not allowed.", 405, origin, {
+        Allow: [...CORS_METHODS, "OPTIONS"].join(", "),
+      });
     }
 
-    return getMcpHandler(env)(request, env, ctx);
+    const contentLength = Number(request.headers.get("Content-Length"));
+    const maxRequestBytes = Number(env.MCP_MAX_REQUEST_BYTES ?? 200_000);
+    if (Number.isFinite(contentLength) && contentLength > maxRequestBytes) {
+      return jsonError("Request body is too large.", 413, origin);
+    }
+
+    const expectedTokens = getConfiguredTokens(env);
+    if (!expectedTokens) {
+      return jsonError("MCP endpoint is locked: configure a valid MCP_ACCESS_TOKEN secret.", 503, origin);
+    }
+
+    const suppliedToken = parseBearerToken(request.headers.get("Authorization") ?? "");
+    if (!(await matchesAnyBearerToken(suppliedToken, expectedTokens))) {
+      return jsonError("Unauthorized.", 401, origin);
+    }
+
+    const response = await getMcpHandler(env)(request, env, ctx);
+    return applySecurityHeaders(response, origin);
   },
 };
