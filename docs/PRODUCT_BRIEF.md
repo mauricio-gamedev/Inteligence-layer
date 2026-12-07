@@ -1,0 +1,47 @@
+# Product Brief — Intelligence Layer
+
+## Problem
+AI-assisted project work can drift from the original request, miss edge cases, introduce regressions, or be marked complete without evidence. Repeated correction rounds make delivery less predictable.
+
+## Product goal
+Provide a quality-engineering companion that improves requirement fidelity, implementation planning, independent review, regression awareness, and evidence-based delivery.
+
+## Two operating modes
+- ChatGPT Free Mode: use a ChatGPT Project with persistent instructions and a repository playbook. No paid API calls or MCP connection required.
+- Remote MCP Mode: expose deterministic tools through a Cloudflare Workers MCP endpoint for compatible clients. This is independent of direct ChatGPT Free integration.
+
+## Core workflow
+1. Formalize the request into requirements, constraints, assumptions, non-goals, and acceptance criteria.
+2. Map implementation steps to requirement IDs.
+3. Block plans that omit must requirements or contain invalid references.
+4. Inspect repository architecture and affected call sites before editing.
+5. Implement the smallest coherent change on a feature branch.
+6. Review risks, compatibility, security, performance, and regression paths.
+7. Run tests and CI; capture actual evidence.
+8. Block completion until every required criterion has passing evidence.
+9. Store reusable lessons only when persistence is configured and content is safe.
+
+## MVP scope
+- Structured project contracts and requirement-to-plan traceability.
+- Rule-based diff scanning for selected risk patterns.
+- Evidence-based delivery gate.
+- Duplicate and unknown verification-result detection.
+- Optional D1 technical memory.
+- ChatGPT Free Project instruction pack.
+- MCP Streamable HTTP endpoint and GitHub Actions CI.
+
+## Non-goals
+- Altering model weights, hidden reasoning, or native intelligence.
+- Guaranteeing that the host assistant always invokes tools.
+- Paid model-to-model review by default.
+- Automatic repository modification, merge, or deployment.
+- Treating static scans as proof of correctness or security.
+
+## Success criteria
+- Every must requirement is traceable to implementation steps.
+- Duplicate plan step IDs and unknown references block readiness.
+- Required acceptance criteria pass only with concrete evidence.
+- Duplicate or unknown result records block delivery verification.
+- CI checks pass and test evidence is reproducible.
+- No secrets are committed or stored in technical lessons.
+- Free Mode is usable without subscription, API key, or external model cost.
