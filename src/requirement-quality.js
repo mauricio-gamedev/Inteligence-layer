@@ -184,7 +184,7 @@ function analyzeRequirementConflicts(requirements, findings) {
 }
 
 export function analyzeRequirementQuality(contract) {
-  const requirements = contract?.requirements ?? [];
+  const requirements = (contract?.requirements ?? []).map((item) => ({ ...item, priority: item.priority ?? "must" }));
   const criteria = contract?.acceptanceCriteria ?? [];
   const findings = [];
 
