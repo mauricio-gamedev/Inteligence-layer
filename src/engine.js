@@ -1,0 +1,323 @@
+const PRIORITY_RANK = { must: 3, should: 2, could: 1 };
+
+function uniqueById(items, label) {
+  const seen = new Set();
+  const duplicates = [];
+  for (const item of items) {
+    if (seen.has(item.id)) duplicates.push(item.id);
+    seen.add(item.id);
+  }
+  if (duplicates.length) {
+    throw new Error(label + " contains duplicate IDs: " + [...new Set(duplicates)].join(", "));
+  }
+}
+
+export function createProjectContract(input) {
+  if (!input?.projectName?.trim()) throw new Error("projectName must not be empty.");
+  if (!input?.goal?.trim()) throw new Error("goal must not be empty.");
+  if (!Array.isArray(input.requirements) || input.requirements.length === 0) {
+    throw new Error("At least one requirement is required.");
+  }
+  if (!Array.isArray(input.acceptanceCriteria) || input.acceptanceCriteria.length === 0) {
+    throw new Error("At least one acceptance criterion is required.");
+  }
+
+  const requirements = [...input.requirements]
+    .map((item) => ({
+      id: item.id.trim(),
+      statement: item.statement.trim(),
+      priority: item.priority ?? "must",
+    }))
+    .sort((a, b) => PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority]);
+
+  const criteria = [...input.acceptanceCriteria].map((item) => ({
+    id: item.id.trim(),
+    description: item.description.trim(),
+    required: item.required !== false,
+    coversRequirementIds: [...new Set(item.coversRequirementIds ?? [])],
+  }));
+
+  if (requirements.some((item) => !item.id || !item.statement)) {
+    throw new Error("Every requirement must have a non-empty ID and statement.");
+  }
+  if (requirements.some((item) => !Object.hasOwn(PRIORITY_RANK, item.priority))) {
+    throw new Error("Requirement priority must be must, should, or could.");
+  }
+  if (criteria.some((item) => !item.id || !item.description)) {
+    throw new Error("Every acceptance criterion must have a non-empty ID and description.");
+  }
+  uniqueById(requirements, "requirements");
+  uniqueById(criteria, "acceptance criteria");
+
+  const requirementIds = new Set(requirements.map((item) => item.id));
+  const invalidReferences = [];
+  for (const criterion of criteria) {
+    for (const requirementId of criterion.coversRequirementIds) {
+      if (!requirementIds.has(requirementId)) {
+        invalidReferences.push({ criterionId: criterion.id, requirementId });
+      }
+    }
+  }
+
+  const coveredRequirementIds = new Set(
+    criteria.flatMap((criterion) => criterion.coversRequirementIds),
+  );
+  const unmappedRequirements = requirements
+    .filter((requirement) => !coveredRequirementIds.has(requirement.id))
+    .map((requirement) => ({ id: requirement.id, priority: requirement.priority }));
+
+  const contract = {
+    projectName: input.projectName.trim(),
+    goal: input.goal.trim(),
+    requirements,
+    constraints: (input.constraints ?? []).map((value) => value.trim()).filter(Boolean),
+    outOfScope: (input.outOfScope ?? []).map((value) => value.trim()).filter(Boolean),
+    assumptions: (input.assumptions ?? []).map((value) => value.trim()).filter(Boolean),
+    acceptanceCriteria: criteria,
+  };
+
+  const integrity = {
+    valid: invalidReferences.length === 0,
+    invalidReferences,
+    unmappedRequirements,
+    hasRequiredAcceptanceCriteria: criteria.some((criterion) => criterion.required),
+  };
+
+  return {
+    contract,
+    integrity,
+    readiness: integrity.valid && unmappedRequirements.length === 0 && integrity.hasRequiredAcceptanceCriteria
+      ? "READY_FOR_PLAN"
+      : "NEEDS_REQUIREMENT_REFINEMENT",
+  };
+}
+
+export function auditImplementationPlan(contract, planSteps) {
+  const requirements = contract.requirements ?? [];
+  const requirementIds = new Set(requirements.map((item) => item.id));
+  const covered = new Set();
+  const invalidReferences = [];
+  const seenStepIds = new Set();
+  const duplicateStepIds = [];
+
+  for (const step of planSteps ?? []) {
+    if (seenStepIds.has(step.id)) duplicateStepIds.push(step.id);
+    seenStepIds.add(step.id);
+    for (const requirementId of step.coversRequirementIds ?? []) {
+      if (!requirementIds.has(requirementId)) {
+        invalidReferences.push({ stepId: step.id, requirementId });
+      } else {
+        covered.add(requirementId);
+      }
+    }
+  }
+
+  const uncoveredRequirements = requirements
+    .filter((requirement) => !covered.has(requirement.id))
+    .map((requirement) => ({ id: requirement.id, priority: requirement.priority }));
+  const uncoveredMustHave = uncoveredRequirements.filter((item) => item.priority === "must");
+  const planIsStructurallyBlocked = uncoveredMustHave.length > 0
+    || invalidReferences.length > 0
+    || duplicateStepIds.length > 0
+    || (planSteps?.length ?? 0) === 0;
+
+  const status = planIsStructurallyBlocked
+    ? "BLOCKED"
+    : uncoveredRequirements.length > 0
+      ? "NEEDS_SCOPE_CONFIRMATION"
+      : "READY_FOR_IMPLEMENTATION";
+
+  const warnings = [];
+  if ((planSteps?.length ?? 0) === 0) warnings.push("No implementation plan steps were supplied.");
+  if (uncoveredRequirements.length > 0 && uncoveredMustHave.length === 0) {
+    warnings.push("Some should/could requirements are not covered. Confirm whether they are intentionally deferred before implementation.");
+  }
+
+  return {
+    status,
+    totalRequirements: requirements.length,
+    coveredRequirements: covered.size,
+    uncoveredRequirements,
+    uncoveredMustHave,
+    invalidReferences,
+    duplicateStepIds: [...new Set(duplicateStepIds)],
+    planStepCount: planSteps?.length ?? 0,
+    warnings,
+  };
+}
+
+const DIFF_RULES = [
+  {
+    id: "possible-secret",
+    severity: "critical",
+    title: "Possible hard-coded credential",
+    pattern: /(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)\s*[:=]\s*["'][^"']{8,}["']/i,
+    guidance: "Check whether the diff contains a real credential. Redact and rotate it if it was exposed; move secrets to a secret manager.",
+  },
+  {
+    id: "tls-verification-disabled",
+    severity: "high",
+    title: "TLS certificate verification may be disabled",
+    pattern: /(?:rejectUnauthorized\s*:\s*false|verify\s*=\s*False|trustAll(?:Certs|Certificates)?\s*[:=]\s*true)/i,
+    guidance: "Confirm this is not disabling certificate validation in a production path.",
+  },
+  {
+    id: "wildcard-cors",
+    severity: "high",
+    title: "Wildcard CORS policy may be too permissive",
+    pattern: /(?:origin|allow-origin)\s*[:=]\s*["']\*["']/i,
+    guidance: "Restrict browser origins to the exact trusted hosts and validate Host/Origin headers.",
+  },
+  {
+    id: "empty-catch",
+    severity: "medium",
+    title: "Empty exception handler detected",
+    pattern: /catch\s*\([^)]*\)\s*\{\s*\}/i,
+    guidance: "Avoid silently swallowing failures. Handle, report, or rethrow the error deliberately.",
+  },
+  {
+    id: "skipped-tests",
+    severity: "medium",
+    title: "Tests may have been skipped or disabled",
+    pattern: /(?:describe|it|test)\.skip\s*\(|@Disabled\b|\bpytest\.mark\.skip\b/i,
+    guidance: "Confirm skipped tests are intentional and that equivalent coverage exists.",
+  },
+  {
+    id: "unfinished-marker",
+    severity: "low",
+    title: "Unfinished implementation marker detected",
+    pattern: /\b(?:TODO|FIXME|NOT_IMPLEMENTED|PLACEHOLDER)\b/i,
+    guidance: "Confirm the marker is not in a required production path before declaring the change complete.",
+  },
+];
+
+export function scanDiff(diffText) {
+  const text = String(diffText ?? "");
+  const findings = DIFF_RULES
+    .filter((rule) => rule.pattern.test(text))
+    .map(({ id, severity, title, guidance }) => ({ id, severity, title, guidance }));
+
+  return {
+    scannedCharacters: text.length,
+    rulesApplied: DIFF_RULES.length,
+    findings,
+    note: "Rule-based signals only. No finding is proof of a defect, and no finding does not prove the diff is safe.",
+  };
+}
+
+export function reviewImplementationChange({ contract, changedFiles, implementationSummary, diffText, testsRun }) {
+  const scan = scanDiff(diffText);
+  const criteria = contract?.acceptanceCriteria ?? [];
+  const checklist = [
+    {
+      id: "requirement-traceability",
+      item: "Every changed behavior maps to an explicit requirement and acceptance criterion.",
+      evidenceNeeded: "Requirement IDs and the relevant changed files.",
+    },
+    {
+      id: "regression-impact",
+      item: "Existing behavior and adjacent flows were checked for regressions.",
+      evidenceNeeded: "Impact analysis plus regression test results.",
+    },
+    {
+      id: "failure-paths",
+      item: "Loading, empty, error, cancellation, and retry states are handled where applicable.",
+      evidenceNeeded: "Relevant code paths and test cases.",
+    },
+    {
+      id: "security-and-secrets",
+      item: "No credentials, unsafe trust settings, or overly broad access policies were introduced.",
+      evidenceNeeded: "Diff inspection and secret scan.",
+    },
+    {
+      id: "performance-and-resources",
+      item: "The change does not introduce avoidable blocking work, leaks, or unbounded resource use.",
+      evidenceNeeded: "Relevant profiling, resource analysis, or bounded-loop reasoning.",
+    },
+    {
+      id: "test-evidence",
+      item: "Tests were executed against the changed behavior, not merely added.",
+      evidenceNeeded: "Exact command, environment, and pass/fail output.",
+    },
+  ];
+
+  const mandatoryCriteria = criteria.filter((criterion) => criterion.required !== false);
+  return {
+    changedFiles: changedFiles ?? [],
+    implementationSummary: implementationSummary ?? "Not supplied.",
+    acceptanceCriteriaToVerify: mandatoryCriteria.map((criterion) => ({ id: criterion.id, description: criterion.description })),
+    testsRun: testsRun ?? [],
+    staticScan: scan,
+    reviewChecklist: checklist,
+    reviewStatus: scan.findings.some((finding) => finding.severity === "critical" || finding.severity === "high")
+      ? "REQUIRES_HIGH_PRIORITY_REVIEW"
+      : "REVIEW_REQUIRED",
+    limitation: "This tool does not compile or execute the project and does not independently understand an entire repository. Supply the relevant diff and actual test evidence; use a separate code review for semantic correctness.",
+  };
+}
+
+export function verifyDelivery(contract, results) {
+  const allCriteria = contract.acceptanceCriteria ?? [];
+  const requiredCriteria = allCriteria.filter((criterion) => criterion.required !== false);
+  const resultById = new Map();
+  const resultCounts = new Map();
+
+  for (const item of results ?? []) {
+    resultCounts.set(item.criterionId, (resultCounts.get(item.criterionId) ?? 0) + 1);
+    if (!resultById.has(item.criterionId)) resultById.set(item.criterionId, item);
+  }
+
+  const duplicateResults = [...resultCounts.entries()]
+    .filter(([, count]) => count > 1)
+    .map(([criterionId, count]) => ({ criterionId, count }));
+  const duplicateIds = new Set(duplicateResults.map((item) => item.criterionId));
+
+  const unknownResults = (results ?? [])
+    .filter((item) => !allCriteria.some((criterion) => criterion.id === item.criterionId))
+    .map((item) => item.criterionId);
+
+  const evaluated = requiredCriteria.map((criterion) => {
+    const item = resultById.get(criterion.id);
+    const hasEvidence = typeof item?.evidence === "string" && item.evidence.trim().length > 0;
+    let status = "NOT_VERIFIED";
+
+    if (duplicateIds.has(criterion.id)) status = "AMBIGUOUS_DUPLICATE_RESULTS";
+    else if (!item) status = "MISSING";
+    else if (item.status === "failed") status = "FAILED";
+    else if (item.status === "passed" && hasEvidence) status = "PASSED_WITH_EVIDENCE";
+    else if (item.status === "passed") status = "UNSUBSTANTIATED";
+
+    return {
+      criterionId: criterion.id,
+      description: criterion.description,
+      status,
+      evidence: hasEvidence ? item.evidence.trim() : null,
+      notes: item?.notes ?? null,
+    };
+  });
+
+  const failed = evaluated.filter((item) => item.status === "FAILED");
+  const incomplete = evaluated.filter((item) => item.status !== "PASSED_WITH_EVIDENCE" && item.status !== "FAILED");
+  let decision = "PASS";
+  if (requiredCriteria.length === 0) decision = "BLOCKED";
+  else if (failed.length > 0) decision = "FAIL";
+  else if (incomplete.length > 0 || unknownResults.length > 0 || duplicateResults.length > 0) decision = "BLOCKED";
+
+  return {
+    decision,
+    requiredCriteria: requiredCriteria.length,
+    passedWithEvidence: evaluated.filter((item) => item.status === "PASSED_WITH_EVIDENCE").length,
+    failed: failed.length,
+    incomplete: incomplete.length,
+    unknownResults: [...new Set(unknownResults)],
+    duplicateResults,
+    criteria: evaluated,
+    statement: decision === "PASS"
+      ? "All required acceptance criteria have a passing result with evidence. Ready for user review; this is not an automatic merge approval."
+      : decision === "FAIL"
+        ? "At least one required acceptance criterion failed. Do not mark the delivery complete."
+        : requiredCriteria.length === 0
+          ? "No required acceptance criteria exist. Define at least one required criterion before completion."
+          : "The delivery is not verified. Missing results, duplicate or unknown criterion results, non-run checks, or missing evidence must be resolved before completion.",
+  };
+}
