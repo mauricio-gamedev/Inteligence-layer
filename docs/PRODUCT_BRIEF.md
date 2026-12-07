@@ -29,7 +29,7 @@ Provide a quality-engineering companion that improves requirement fidelity, impl
 - Changed-path impact classification for dependencies, database schema, authentication/security, APIs, CI/deployment, native platform configuration, and tests.
 - Evidence-based delivery gate.
 - Duplicate and unknown verification-result detection.
-- Optional D1 technical memory.
+- D1 technical memory with a versioned SQL migration and local persistence integration test.\n- Private bearer-token gate with token-rotation support, exact Origin allowlisting, CORS preflight restrictions, response hardening headers, and request-size declaration guard.
 - ChatGPT Free Project instruction pack.
 - MCP Streamable HTTP endpoint and GitHub Actions CI.
 
