@@ -35,6 +35,20 @@ function delay(ms) {
   return new Promise((resolveDelay) => setTimeout(resolveDelay, ms));
 }
 
+async function withTimeout(promise, label, timeoutMs = 20_000) {
+  let timeout;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error(label + " timed out after " + timeoutMs + "ms.")), timeoutMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function waitForWorker(baseUrl) {
   const deadline = Date.now() + 45_000;
   let lastError = "Worker did not become ready.";
@@ -71,15 +85,15 @@ async function run() {
 
   await writeFile(envFilePath, "MCP_ACCESS_TOKEN=" + token + "\n", { flag: "wx", mode: 0o600 });
 
-  const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
+  const wranglerEntrypoint = resolve(projectRoot, "node_modules", "wrangler", "bin", "wrangler.js");
   workerProcess = spawn(
-    npmCommand,
-    ["run", "dev", "--", "--env-file", envFileName, "--ip", "127.0.0.1", "--port", String(port), "--log-level", "error"],
+    process.execPath,
+    [wranglerEntrypoint, "dev", "--env-file", envFileName, "--ip", "127.0.0.1", "--port", String(port), "--log-level", "error"],
     {
       cwd: projectRoot,
       env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
       stdio: ["ignore", "pipe", "pipe"],
-      shell: process.platform === "win32",
+      detached: process.platform !== "win32",
     },
   );
 
@@ -114,8 +128,8 @@ async function run() {
     redirectPolicy: "error",
   });
 
-  await client.connect(transport);
-  const { tools } = await client.listTools();
+  await withTimeout(client.connect(transport), "MCP initialize handshake");
+  const { tools } = await withTimeout(client.listTools(), "MCP tools/list");
   const names = tools.map((tool) => tool.name).sort();
   assert.deepEqual(names, [
     "audit_implementation_plan",
@@ -126,7 +140,7 @@ async function run() {
     "verify_delivery",
   ]);
 
-  const contractCall = await client.callTool({
+  const contractCall = await withTimeout(client.callTool({
     name: "create_project_contract",
     arguments: {
       projectName: "MCP integration smoke test",
@@ -144,11 +158,11 @@ async function run() {
         },
       ],
     },
-  });
+  }), "create_project_contract tool/call");
   const contractResult = parseToolJson(contractCall, "create_project_contract");
   assert.equal(contractResult.readiness, "READY_FOR_PLAN");
 
-  const planCall = await client.callTool({
+  const planCall = await withTimeout(client.callTool({
     name: "audit_implementation_plan",
     arguments: {
       contract: contractResult.contract,
@@ -160,11 +174,11 @@ async function run() {
         },
       ],
     },
-  });
+  }), "audit_implementation_plan tool/call");
   const planResult = parseToolJson(planCall, "audit_implementation_plan");
   assert.equal(planResult.status, "READY_FOR_IMPLEMENTATION");
 
-  const reviewCall = await client.callTool({
+  const reviewCall = await withTimeout(client.callTool({
     name: "review_implementation_change",
     arguments: {
       contract: contractResult.contract,
@@ -173,21 +187,21 @@ async function run() {
       diffText: "const api_key = \"example-secret-value-not-real\";",
       testsRun: [{ command: "npm run test:integration", result: "passed", evidence: "MCP tools were discovered and invoked." }],
     },
-  });
+  }), "review_implementation_change tool/call");
   const reviewResult = parseToolJson(reviewCall, "review_implementation_change");
   assert.ok(reviewResult.staticScan.findings.some((finding) => finding.id === "possible-secret"));
 
-  const deliveryCall = await client.callTool({
+  const deliveryCall = await withTimeout(client.callTool({
     name: "verify_delivery",
     arguments: {
       contract: contractResult.contract,
       results: [{ criterionId: "AC-1", status: "passed", evidence: "Actual MCP initialize, tools/list, and tools/call round-trips succeeded." }],
     },
-  });
+  }), "verify_delivery tool/call");
   const deliveryResult = parseToolJson(deliveryCall, "verify_delivery");
   assert.equal(deliveryResult.decision, "PASS");
 
-  const unsafeLessonCall = await client.callTool({
+  const unsafeLessonCall = await withTimeout(client.callTool({
     name: "record_technical_lesson",
     arguments: {
       category: "security",
@@ -196,12 +210,12 @@ async function run() {
       preventiveAction: "Redact credentials before attempting to store lessons.",
       tags: ["security"],
     },
-  });
+  }), "unsafe record_technical_lesson tool/call");
   const unsafeLessonResult = parseToolJson(unsafeLessonCall, "record_technical_lesson");
   assert.equal(unsafeLessonResult.blocked, true);
   assert.equal(unsafeLessonResult.persisted, false);
 
-  const safeLessonCall = await client.callTool({
+  const safeLessonCall = await withTimeout(client.callTool({
     name: "record_technical_lesson",
     arguments: {
       category: "workflow",
@@ -210,15 +224,15 @@ async function run() {
       preventiveAction: "Check database bindings before running memory integration tests.",
       tags: ["cloudflare", "d1"],
     },
-  });
+  }), "safe record_technical_lesson tool/call");
   const safeLessonResult = parseToolJson(safeLessonCall, "record_technical_lesson");
   assert.equal(safeLessonResult.persisted, false);
   assert.equal(safeLessonResult.storageAvailable, false);
 
-  const searchCall = await client.callTool({
+  const searchCall = await withTimeout(client.callTool({
     name: "search_technical_lessons",
     arguments: { query: "cloudflare", limit: 5 },
-  });
+  }), "search_technical_lessons tool/call");
   const searchResult = parseToolJson(searchCall, "search_technical_lessons");
   assert.equal(searchResult.storageAvailable, false);
 
@@ -233,12 +247,22 @@ async function cleanup() {
     try { await client.close(); } catch {}
   }
   if (workerProcess && workerProcess.exitCode === null) {
-    workerProcess.kill("SIGTERM");
+    if (process.platform !== "win32" && workerProcess.pid) {
+      try { process.kill(-workerProcess.pid, "SIGTERM"); } catch {}
+    } else {
+      workerProcess.kill("SIGTERM");
+    }
     await Promise.race([
       new Promise((resolveExit) => workerProcess.once("exit", resolveExit)),
       delay(5_000),
     ]);
-    if (workerProcess.exitCode === null) workerProcess.kill("SIGKILL");
+    if (workerProcess.exitCode === null) {
+      if (process.platform !== "win32" && workerProcess.pid) {
+        try { process.kill(-workerProcess.pid, "SIGKILL"); } catch {}
+      } else {
+        workerProcess.kill("SIGKILL");
+      }
+    }
   }
   await rm(envFilePath, { force: true });
 }
