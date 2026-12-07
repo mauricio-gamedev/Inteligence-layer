@@ -1,0 +1,61 @@
+# Production Release Governance
+
+This phase adds a fail-closed release gate to the production deployment workflow. It does not change the Worker runtime, secrets, Cloudflare resources, or deployed service.
+
+## Required GitHub configuration
+
+Configure these controls in **Settings** before the production workflow is allowed to deploy.
+
+### 1. Protect `main`
+
+Open **Settings → Rules → Rulesets** (or **Settings → Branches** for classic branch protection) and create a rule targeting the default branch `main`.
+
+Require:
+- Pull requests before merging (direct pushes blocked).
+- At least one required status check from the repository CI workflow.
+- Rules enforced for administrators.
+- Force pushes and branch deletion blocked.
+
+The deployment preflight queries GitHub's branch-protection API and fails closed unless pull requests, at least one required status check, and administrator enforcement are enabled. If the token cannot read the settings, deployment is blocked rather than assumed safe.
+
+For a solo-maintained repository, a required PR does not require an approval from a second person. Do not configure an impossible reviewer count unless another eligible reviewer is available.
+
+### 2. Create the `production` environment
+
+Open **Settings → Environments → New environment**, create it with the exact name:
+
+`production`
+
+Configure:
+- Required reviewers: select at least one trusted eligible GitHub user or team.
+- Prevent self-review, if available and appropriate.
+- Do not add bypass actors unless explicitly approved.
+
+The deployment preflight checks that the environment exists and has a non-empty `required_reviewers` protection rule. The actual deploy job also references `environment: production`, so GitHub pauses the job for its configured approval before any Cloudflare deployment step can run.
+
+### 3. Keep deployment credentials scoped
+
+Retain the existing Actions secrets and repository variable:
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+- `MCP_ACCESS_TOKEN`
+- `CLOUDFLARE_D1_DATABASE_ID` (Actions variable)
+
+Do not put credentials in workflow YAML, repository files, logs, or pull-request comments. This phase does not rotate or print any existing secret.
+
+## Workflow release sequence
+
+1. A push to `main` matching deployment paths, or a manual dispatch from `main`, starts the workflow.
+2. `verify-release-governance` verifies branch protection and the production required-reviewer rule using the GitHub API.
+3. If either control is missing, inaccessible, or malformed, the workflow fails before reaching the deployment job.
+4. If preflight passes, GitHub's `production` environment approval gate pauses the deploy job.
+5. Only after approval does the job validate Cloudflare configuration, install dependencies, dry-run the Worker, apply remote D1 migrations, deploy, and run the remote smoke test.
+
+A GitHub Actions environment approval is a human authorization gate; it does not mean the user approved a specific deployment in this chat. The repository owner must review the run details before approving it.
+
+## Validation and limitations
+
+- CI tests validate the workflow contract and source syntax. They do not prove that GitHub repository settings are configured.
+- The live preflight validates the actual settings at workflow runtime and intentionally fails closed if it cannot read them.
+- Do not merge this change until CI passes and the repository owner has configured and independently verified both protections.
+- This PR does not modify GitHub Settings, create the environment, change branch rules, merge itself, or run a production deployment.
