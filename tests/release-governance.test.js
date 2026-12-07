@@ -11,11 +11,17 @@ test("production deployment depends on a successful governance preflight", () =>
 
 test("preflight requires protected main branch, required CI checks, and no bypasses", () => {
   assert.match(workflow, /branches\/main\/protection/);
+  assert.match(workflow, /GOVERNANCE_READ_TOKEN/);
   assert.match(workflow, /required_pull_request_reviews/);
   assert.match(workflow, /required_status_checks/);
   assert.match(workflow, /enforce_admins\.enabled\s*==\s*true/);
   assert.match(workflow, /allow_force_pushes\.enabled/);
   assert.match(workflow, /allow_deletions\.enabled/);
+});
+
+test("workflow does not request unsupported administration permission from GITHUB_TOKEN", () => {
+  assert.doesNotMatch(workflow, /administration:\s*read/);
+  assert.match(workflow, /deployments:\s*read/);
 });
 
 test("preflight fails closed unless production has required reviewers", () => {
