@@ -3,26 +3,26 @@
 Date: 2026-12-07 (Manaus, UTC-04)
 Project: Intelligence Layer
 Repository: mauricio-gamedev/Inteligence-layer
-Current main baseline before Phase 3B: `dc61a4bd066a09d9d8a2beb0b1b9da6a7fa32dff`
+Current main baseline before Phase 3C: `258b91de4c0bad517d030dc322869afd8960c583`
 Version: `0.1.0`
 
 ## Current repository state
 
 - `main` is protected.
-- PRs #7 through #12 are merged.
-- Main CI run #251 / `47961993469`: success on `dc61a4bd066a09d9d8a2beb0b1b9da6a7fa32dff`.
-- Phase 3A is merged in PR #11 and deployed successfully in production run #13. Production and `main` both expose eight MCP tools.
-- Phase 3B is being implemented on `feat/phase-3b-runtime-diagnostics`; its diagnostics and deployment verification are covered by unit and local/remote smoke tests.
+- PRs #7 through #13 are merged.
+- Main baseline for Phase 3C: `258b91de4c0bad517d030dc322869afd8960c583`; Phase 3B CI run #263 passed with 53/53 unit tests, Wrangler dry-run, and the authenticated eight-tool local MCP/D1 integration.
+- Phase 3A and 3B are deployed successfully. Phase 3B production run #14 / `47962918679` (attempt 2) deployed Worker version `235f5fbd-5113-49cb-bf44-e3a12171026f`; remote readiness and the eight-tool MCP smoke test passed.
+- Phase 3C work is on `feat/phase-3c-recovery-and-abuse-design`. It documents rate-limit trade-offs, D1 Time Travel/export recovery, and Worker rollback; CI adds a separate local D1 export/import restore drill.
 
 ## Current production state
 
 - Cloudflare Worker: `intelligence-layer-mcp`
 - MCP endpoint: `https://intelligence-layer-mcp.miojoplays.workers.dev/mcp`
 - Liveness endpoint: `https://intelligence-layer-mcp.miojoplays.workers.dev/health`
-- Readiness endpoint (Phase 3B release target): `https://intelligence-layer-mcp.miojoplays.workers.dev/ready`
+- Readiness endpoint: `https://intelligence-layer-mcp.miojoplays.workers.dev/ready`
 - Cloudflare D1 binding: `DB`, database `intelligence-layer-db`
 - Private bearer-token authentication is configured through Worker secrets.
-- The Worker is a private, single-owner MCP service. OAuth 2.1, per-user identities/scopes, multi-tenant access, and built-in rate limiting are not implemented.
+- The Worker is a private, single-owner MCP service. OAuth 2.1, per-user identities/scopes, multi-tenant access, and built-in rate limiting are not implemented. Phase 3C deliberately defers a production limiter until plan entitlement/cost and endpoint coverage can be verified.
 
 ### Production deployment history
 
@@ -33,6 +33,7 @@ Version: `0.1.0`
 - Temporary `.secrets.deploy` and `wrangler.deploy.jsonc` files were removed by the workflow.
 - The deployed source corresponds to Phase 2 governance at commit `99462c62b97d5a08a76e798dd2271c6de22713f2`.
 - Production workflow run #13 / `47961718491`, triggered from merged PR #11 at commit `af69bfa2eeb904c6e2dfc6d16925d438ef95b082`, completed successfully after owner approval of the `production` environment gate.
+- Production workflow run #14 / `47962918679`, triggered by PR #13 and completed successfully on attempt 2 after owner approval. Cloudflare deployed version `235f5fbd-5113-49cb-bf44-e3a12171026f`; remote smoke verification passed HTTPS health, readiness with successful D1 query, unauthenticated HTTP 401, authenticated MCP initialize, all eight tools, 11 tool calls, persistent D1 search, and exact-ID deletion.
 - Cloudflare deployed Worker version `67f23450-fbec-4753-a572-e5f8f48b4f32`.
 - The authenticated remote smoke test passed: HTTPS health, D1 binding, unauthenticated HTTP 401, authenticated initialize, all eight tools discovered, 11 tool calls, persistent D1 search, and exact-ID deletion followed by verification that the record was absent.
 - Temporary `.secrets.deploy` and `wrangler.deploy.jsonc` files were removed by the workflow.
@@ -125,9 +126,9 @@ Version: `0.1.0`
 
 ## Next steps
 
-1. Complete review and CI for the Phase 3B runtime-diagnostics pull request.
-2. After merge, approve the resulting production deployment once at the protected `production` environment gate, then verify the remote `/health`, `/ready`, and authenticated MCP smoke tests.
-3. Continue with Phase 3C rate-limit and D1 recovery design without introducing paid services or weakening the single-owner security boundary.
+1. Review Phase 3C PR for the local D1 export/import recovery drill, policy documentation, and CI result.
+2. Keep production rate limiting deferred until Cloudflare Free entitlement/cost and endpoint coverage are verified; do not add paid resources by default.
+3. Do not run a production Time Travel restore or remote SQL import without explicit owner approval and a verified recovery target.
 
 ## Delivery guardrails
 
