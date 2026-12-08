@@ -40,7 +40,7 @@ test("branch protection preflight enforces administrators and blocks force pushe
 test("workflow uses the supported read-only Actions permission for environment lookup", () => {
   assert.equal(governanceJob.permissions.actions, "read");
   assert.equal(governanceJob.permissions.contents, "read");
-  assert.doesNotHaveProperty(governanceJob.permissions, "administration");
+  assert.equal(Object.hasOwn(governanceJob.permissions, "administration"), false);
 });
 
 test("preflight requires at least one reviewer for the production environment", () => {
