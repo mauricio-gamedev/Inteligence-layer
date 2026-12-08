@@ -88,6 +88,21 @@ test("blocks delivery evidence when a required result has no concrete evidence",
   assert.equal(result.deliveryGate.criteria[0].status, "UNSUBSTANTIATED");
 });
 
+test("rejects final readiness when a supplied test run failed", () => {
+  const input = validInput();
+  input.changedFiles = ["src/health.js"];
+  input.diffText = "+return Response.json({ status: 200 });";
+  input.testsRun = [
+    { command: "node --test tests/project-assessment.test.js", result: "failed", evidence: "One test failed." },
+  ];
+  input.verificationResults = [
+    { criterionId: "AC-1", status: "passed", evidence: "An acceptance criterion result was recorded." },
+  ];
+  const result = assessProjectReadiness(input);
+  assert.equal(result.status, "FAIL");
+  assert.equal(result.stageCoverage.allTestRunsPassed, false);
+});
+
 test("does not call delivery evidence final before implementation review", () => {
   const input = validInput();
   input.verificationResults = [
@@ -120,6 +135,8 @@ test("returns READY_FOR_USER_REVIEW only after implementation review and evidenc
   assert.equal(result.status, "READY_FOR_USER_REVIEW");
   assert.equal(result.implementationReview.reviewStatus, "REVIEW_REQUIRED");
   assert.equal(result.deliveryGate.decision, "PASS");
+  assert.equal(result.stageCoverage.testRunResultsProvided, true);
+  assert.equal(result.stageCoverage.allTestRunsPassed, true);
   assert.equal(result.stageCoverage.allRequiredStagesPassed, true);
   assert.equal(result.finalApprovalRequired, true);
 });
