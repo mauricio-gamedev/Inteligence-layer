@@ -14,7 +14,7 @@ The current preflight uses GitHub's classic branch-protection API. Repository Ru
 
 Require:
 - Pull requests before merging (direct pushes blocked).
-- The specific required status check named `quality`, produced by the repository CI workflow.
+- The specific `quality` job check produced by the repository CI workflow (GitHub may display it as `CI / quality` with an event suffix).
 - Rules enforced for administrators.
 - Force pushes blocked.
 - Branch deletion blocked.
