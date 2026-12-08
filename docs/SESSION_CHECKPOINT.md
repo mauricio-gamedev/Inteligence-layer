@@ -139,7 +139,7 @@ Earlier validation caught and corrected:
 - PR #7: ChatGPT Free Android integration documentation. Merged by squash into `main` as commit `1332b2f5d2723e0732449a3b4853a3f046dbe66e`; main CI run #225 passed.
 - PR #8: Production Release Governance (Phase 2). Merged by squash as `99462c62b97d5a08a76e798dd2271c6de22713f2`.
 - The first production deployment through the new gate is waiting for the `production` environment approval. It must not be approved until the owner explicitly authorizes that deployment.
-- After PR #8 is merged, the first production workflow run must be reviewed and explicitly approved in the `production` environment before any Cloudflare migration or deployment step can proceed.
+- The pending production workflow must be reviewed and explicitly approved in the `production` environment before any Cloudflare migration or deployment step can proceed.
 
 ## Delivery guardrails
 
