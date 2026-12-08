@@ -3,7 +3,7 @@
 Date: 2026-12-08
 Project: Intelligence Layer
 Repository: mauricio-gamedev/Inteligence-layer
-Current main baseline: `f7dccc34002b40bfcacdcd53a15fd3860945802c`
+Current main baseline: `1332b2f5d2723e0732449a3b4853a3f046dbe66e`
 Version: `0.1.0`
 
 ## Current production state
@@ -75,6 +75,7 @@ Version: `0.1.0`
 - Private bearer-token authentication is configured through Worker secrets.
 - PR #1–#6 delivered the Worker foundation, security boundary, D1 memory, deployment workflow, remote verification, diagnostics, and search correction.
 - Main CI run #185 / `47938936947`: success.
+- Main CI run #225 after merging PR #7 / `47953341003`: success on `1332b2f5d2723e0732449a3b4853a3f046dbe66e`.
 - Production deploy #6 / `47938937172`: success.
 - Deployed Worker version: `c4ab37a7-14b3-414f-afb8-82e7355b383a`.
 - Remote smoke test passed: HTTPS health, D1 availability, unauthenticated HTTP 401, authenticated MCP initialize, discovery of all seven tools, six remote tool calls, and persistent D1 search.
@@ -127,20 +128,20 @@ Earlier validation caught and corrected:
 - Requires pull requests, the exact `quality` CI check, empty user/team/app pull-request bypass lists, administrator enforcement, disabled force pushes, and disabled branch deletion.
 - The deploy job depends on successful preflight and the GitHub `production` environment approval gate.
 - Added `docs/PRODUCTION_RELEASE_GOVERNANCE.md` and structural YAML-based tests in `tests/release-governance.test.js`.
-- PR CI run #221 and push CI run #220 passed on the current Phase 2 code before this checkpoint-preservation update.
-- Owner-reported setup: classic `main` protection was configured, the `production` environment was created with a required reviewer, and `GOVERNANCE_READ_TOKEN` was saved as a repository Actions secret. These settings are not independently readable through the connected GitHub integration; the workflow preflight checks them at runtime.
-- No merge or production deployment has been performed.
+- PR CI run #224 and push CI run #222 passed on the Phase 2 head `3e518bd3d7af13d5c6916011bf90281d2f1618dc`; the final merge-resolution commit will receive a fresh CI run.
+- Owner-reported setup: classic `main` protection was configured, the `production` environment was created with a required reviewer, and `GOVERNANCE_READ_TOKEN` was saved as a repository Actions secret. These settings are not independently readable through the connected GitHub integration; the runtime preflight checks them when the workflow runs.
+- No Phase 2 merge or production deployment has been performed.
 
 ## Current pull requests and next steps
 
-- PR #7: ChatGPT Free Android integration documentation. It is documentation-only and remains open pending owner merge approval.
+- PR #7: ChatGPT Free Android integration documentation. Merged by squash into `main` as commit `1332b2f5d2723e0732449a3b4853a3f046dbe66e`; main CI run #225 passed.
 - PR #8: Production Release Governance (Phase 2). It adds the fail-closed deployment preflight, classic `main` protection checks, the `production` environment gate, exact CI-check enforcement, bypass rejection, and structural workflow tests. It remains open pending owner merge approval.
-- Merge order should be PR #7 first, then PR #8, so the Free Mode setup documentation is present before the Phase 2 checkpoint references it.
+- PR #8 is the remaining open release-governance PR. The feature branch includes the latest `main` as a merge parent and keeps the ChatGPT Free documentation plus the Phase 2 changes together.
 - After PR #8 is merged, the first production workflow run must be reviewed and explicitly approved in the `production` environment before any Cloudflare migration or deployment step can proceed.
 
 ## Delivery guardrails
 
 - Keep substantive changes on feature branches.
 - Run CI and review the full diff before proposing a merge.
-- The current PRs have not been merged as part of this implementation work.
+- PR #7 has been merged; PR #8 remains open pending its final CI and merge.
 - Do not approve a production environment deployment or modify Cloudflare production resources without explicit owner authorization.
