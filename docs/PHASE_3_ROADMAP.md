@@ -51,20 +51,23 @@ Status: merged in PR #11; PR CI #248 and main CI #249 passed; production run #13
 
 ## Phase 3C — Abuse controls and recovery design
 
+Status: recovery procedures and rollback checklist are documented in `docs/PHASE_3C_ABUSE_RECOVERY.md`. CI now includes an isolated local D1 SQL export/import drill using the production migration schema. Rate limiting is deliberately deferred: the Workers binding's Free-plan entitlement/cost must be verified in the actual account, while the Free WAF rule is IP-based and cannot be assumed to cover the current `workers.dev` endpoint. No new production binding or security rule is enabled.
+
 ### Scope
 
-- Compare Cloudflare-supported rate limiting options compatible with the free-first deployment before implementing one.
+- Compare Cloudflare-supported rate-limiting options compatible with the free-first deployment; document per-location accuracy, plan/cost uncertainty, and current endpoint applicability.
 - Do not rely on process-local counters in a Workers isolate as a global rate limiter.
-- Define backup/export, retention, and recovery procedures for D1 technical lessons.
-- Add a rollback and post-deploy verification checklist.
-- Keep OAuth 2.1, multi-tenant access, and paid model-based review out of scope until separately designed and explicitly approved.
+- Define native D1 Time Travel, independent SQL export, retention, and recovery procedures.
+- Add a Worker rollback and post-deploy verification checklist.
+- Keep OAuth 2.1, multi-tenant access, paid model-based review, and any new billable resource out of scope until separately designed and explicitly approved.
 
 ### Acceptance criteria
 
-- The selected rate-limiting design has documented limits, cost implications, and failure behavior.
-- Recovery steps are tested against a non-production database before being called complete.
-- Deployment and rollback instructions identify exactly what is restored and what is not.
-- No new external model API or billable service is introduced by default.
+- Rate-limiting options and limits/cost uncertainty are documented; no unverified or paid binding is enabled.
+- The recovery drill applies the real migration to an isolated local D1 database, exports it, imports it into a distinct local database, and verifies restored content.
+- Recovery instructions identify the destructive operations, approval boundary, and undo point.
+- Worker rollback instructions distinguish code rollback from D1 data/schema restoration.
+- No production database restore or additional Cloudflare resource is created by CI.
 
 ## Execution order
 
