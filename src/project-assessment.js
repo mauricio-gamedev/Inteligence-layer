@@ -45,7 +45,7 @@ function getNextActions(status) {
       ];
     case STATUS.AWAITING_DELIVERY_EVIDENCE:
       return [
-        "Run the required tests and checks.",
+        "Run the required tests and ensure every supplied test result is passed.",
         "Supply one evidence-backed result for every required acceptance criterion.",
       ];
     case STATUS.READY_FOR_USER_REVIEW:
@@ -87,6 +87,10 @@ export function assessProjectReadiness(input) {
   const deliveryGate = hasVerificationResults
     ? verifyDelivery(contract, input.verificationResults)
     : null;
+  const testRuns = input.testsRun ?? [];
+  const hasTestRunResults = testRuns.length > 0;
+  const failedTestRuns = testRuns.filter((item) => item.result === "failed");
+  const unrunTestRuns = testRuns.filter((item) => item.result === "not_run");
 
   let status = STATUS.READY_FOR_IMPLEMENTATION;
 
@@ -96,9 +100,9 @@ export function assessProjectReadiness(input) {
     || planAudit.status === "BLOCKED"
   ) {
     status = STATUS.BLOCKED;
-  } else if (deliveryGate?.decision === "FAIL") {
+  } else if (deliveryGate?.decision === "FAIL" || failedTestRuns.length > 0) {
     status = STATUS.FAIL;
-  } else if (deliveryGate?.decision === "BLOCKED") {
+  } else if (deliveryGate?.decision === "BLOCKED" || unrunTestRuns.length > 0) {
     status = STATUS.BLOCKED;
   } else if (
     planAudit.status !== "READY_FOR_IMPLEMENTATION"
@@ -108,7 +112,7 @@ export function assessProjectReadiness(input) {
     status = STATUS.NEEDS_HUMAN_REVIEW;
   } else if (hasVerificationResults && !implementationReview) {
     status = STATUS.AWAITING_IMPLEMENTATION_REVIEW;
-  } else if (implementationReview && !hasVerificationResults) {
+  } else if (implementationReview && (!hasVerificationResults || !hasTestRunResults)) {
     status = STATUS.AWAITING_DELIVERY_EVIDENCE;
   } else if (implementationReview && deliveryGate?.decision === "PASS") {
     status = STATUS.READY_FOR_USER_REVIEW;
@@ -128,6 +132,8 @@ export function assessProjectReadiness(input) {
     deliveryGate,
     stageCoverage: {
       implementationReviewProvided: Boolean(implementationReview),
+      testRunResultsProvided: hasTestRunResults,
+      allTestRunsPassed: hasTestRunResults && failedTestRuns.length === 0 && unrunTestRuns.length === 0,
       deliveryEvidenceProvided: hasVerificationResults,
       allRequiredStagesPassed: status === STATUS.READY_FOR_USER_REVIEW,
     },
