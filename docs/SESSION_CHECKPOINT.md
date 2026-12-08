@@ -76,6 +76,7 @@ Version: `0.1.0`
 - PR #1–#6 delivered the Worker foundation, security boundary, D1 memory, deployment workflow, remote verification, diagnostics, and search correction.
 - Main CI run #185 / `47938936947`: success.
 - Main CI run #225 after merging PR #7 / `47953341003`: success on `1332b2f5d2723e0732449a3b4853a3f046dbe66e`.
+- Main CI run #228 after merging PR #8 / `47953751412`: success on `99462c62b97d5a08a76e798dd2271c6de22713f2`.
 - Production deploy #6 / `47938937172`: success.
 - Deployed Worker version: `c4ab37a7-14b3-414f-afb8-82e7355b383a`.
 - Remote smoke test passed: HTTPS health, D1 availability, unauthenticated HTTP 401, authenticated MCP initialize, discovery of all seven tools, six remote tool calls, and persistent D1 search.
@@ -121,27 +122,28 @@ Earlier validation caught and corrected:
 
 ## Production Release Governance — Phase 2
 
-- PR #8: https://github.com/mauricio-gamedev/Inteligence-layer/pull/8 (open; not merged).
+- PR #8: https://github.com/mauricio-gamedev/Inteligence-layer/pull/8. Merged by squash into `main` as commit `99462c62b97d5a08a76e798dd2271c6de22713f2`.
 - Implementation branch: `feat/production-release-governance`.
 - Adds a fail-closed deployment preflight for classic `main` branch protection and the exact `production` environment reviewer rule.
 - Uses `GOVERNANCE_READ_TOKEN` with repository Administration read-only permission for branch-protection lookup.
 - Requires pull requests, the exact `quality` CI check, empty user/team/app pull-request bypass lists, administrator enforcement, disabled force pushes, and disabled branch deletion.
 - The deploy job depends on successful preflight and the GitHub `production` environment approval gate.
 - Added `docs/PRODUCTION_RELEASE_GOVERNANCE.md` and structural YAML-based tests in `tests/release-governance.test.js`.
-- PR CI run #224 and push CI run #222 passed on the Phase 2 head `3e518bd3d7af13d5c6916011bf90281d2f1618dc`; the final merge-resolution commit will receive a fresh CI run.
-- Owner-reported setup: classic `main` protection was configured, the `production` environment was created with a required reviewer, and `GOVERNANCE_READ_TOKEN` was saved as a repository Actions secret. These settings are not independently readable through the connected GitHub integration; the runtime preflight checks them when the workflow runs.
-- No Phase 2 merge or production deployment has been performed.
+- PR CI run #227 and push CI run #226 passed on the final merge-resolution commit `0fce1cc1e6d38692c63b48d5a6a17ddcc78f1ba2`.
+- Owner-reported setup: classic `main` protection was configured, the `production` environment was created with a required reviewer, and `GOVERNANCE_READ_TOKEN` was saved as a repository Actions secret. The post-merge production preflight confirmed that branch protection and the production required-reviewer rule are readable and valid.
+- Production deploy workflow run #12 / `47953751437`: governance preflight passed; deploy job is waiting at the `production` environment approval gate. No Cloudflare deployment, remote D1 migration, or Worker update has run.
+- PR #7 and PR #8 are merged. The production deployment remains pending separate explicit authorization.
 
 ## Current pull requests and next steps
 
 - PR #7: ChatGPT Free Android integration documentation. Merged by squash into `main` as commit `1332b2f5d2723e0732449a3b4853a3f046dbe66e`; main CI run #225 passed.
-- PR #8: Production Release Governance (Phase 2). It adds the fail-closed deployment preflight, classic `main` protection checks, the `production` environment gate, exact CI-check enforcement, bypass rejection, and structural workflow tests. It remains open pending owner merge approval.
-- PR #8 is the remaining open release-governance PR. The feature branch includes the latest `main` as a merge parent and keeps the ChatGPT Free documentation plus the Phase 2 changes together.
+- PR #8: Production Release Governance (Phase 2). Merged by squash as `99462c62b97d5a08a76e798dd2271c6de22713f2`.
+- The first production deployment through the new gate is waiting for the `production` environment approval. It must not be approved until the owner explicitly authorizes that deployment.
 - After PR #8 is merged, the first production workflow run must be reviewed and explicitly approved in the `production` environment before any Cloudflare migration or deployment step can proceed.
 
 ## Delivery guardrails
 
 - Keep substantive changes on feature branches.
 - Run CI and review the full diff before proposing a merge.
-- PR #7 has been merged; PR #8 remains open pending its final CI and merge.
+- PR #7 and PR #8 have been merged; final main CI passed in run #228.
 - Do not approve a production environment deployment or modify Cloudflare production resources without explicit owner authorization.
