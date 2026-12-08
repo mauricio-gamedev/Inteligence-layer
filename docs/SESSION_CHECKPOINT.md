@@ -71,7 +71,7 @@ The project has two separate operating modes:
 - Requires pull requests, the exact `quality` CI check, empty user/team/app pull-request bypass lists, administrator enforcement, disabled force pushes, and disabled branch deletion.
 - The deploy job depends on successful preflight and the GitHub `production` environment approval gate.
 - Added `docs/PRODUCTION_RELEASE_GOVERNANCE.md` and `tests/release-governance.test.js`.
-- Latest observed PR CI before the current review fixes: run #207 — success. The current change set tightens the status-check and bypass predicates and parses workflow YAML structurally in tests; its new CI result is pending.
+- PR CI run #219 — success after the CodeRabbit findings were addressed. The validation includes parsed YAML contract tests, exact CI `quality` check enforcement, and rejection of user/team/app pull-request bypass allowances.
 - Owner-reported setup: the `main` branch protection was configured, the `production` environment was created with a required reviewer, and `GOVERNANCE_READ_TOKEN` was saved as a repository Actions secret. These settings are not independently verified by the connected GitHub API; the runtime preflight will check them when the updated workflow runs on `main`.
 - No merge or production deployment has been performed.
 
