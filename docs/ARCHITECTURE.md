@@ -15,7 +15,7 @@ A stateless MCP server exposes deterministic quality tools to compatible clients
 1. Host assistant / MCP client: interprets requests and decides whether to call available tools.
 2. Remote MCP adapter: Cloudflare Workers and Cloudflare Agents createMcpHandler, using Streamable HTTP at /mcp. A fresh server is created per request.
 3. Quality engine: pure JavaScript functions for contract integrity, bilingual deterministic requirement-quality heuristics, plan coverage, added-line static rules, source/sink security heuristics, changed-path impact heuristics, and evidence-based delivery decisions.
-4. Technical memory: Cloudflare D1 binding `DB`, with versioned SQL migrations and indexes. Without a binding, lesson writes explicitly report that nothing was persisted.
+4. Technical memory: Cloudflare D1 binding `DB`, with versioned SQL migrations and indexes. Lessons can be recorded, searched, and deleted individually by exact UUID; deletion uses a bound SQL parameter and never returns lesson content. Without a binding, memory operations explicitly report that persistence or deletion did not occur.
 5. Free Mode project pack: reusable ChatGPT Project instructions and playbook stored in this repository.
 
 ## Trust boundaries
