@@ -68,10 +68,10 @@ The project has two separate operating modes:
 - Implementation branch: `feat/production-release-governance`.
 - Adds a fail-closed deployment preflight for classic `main` branch protection and the exact `production` environment reviewer rule.
 - Uses `GOVERNANCE_READ_TOKEN` with repository Administration read-only permission for branch-protection lookup.
-- Requires pull requests, at least one required status check, administrator enforcement, disabled force pushes, and disabled branch deletion.
+- Requires pull requests, the exact `quality` CI check, empty user/team/app pull-request bypass lists, administrator enforcement, disabled force pushes, and disabled branch deletion.
 - The deploy job depends on successful preflight and the GitHub `production` environment approval gate.
 - Added `docs/PRODUCTION_RELEASE_GOVERNANCE.md` and `tests/release-governance.test.js`.
-- Latest observed PR CI: run #201 — success. This validates code/tests, not live GitHub Settings.
+- Latest observed PR CI before the current review fixes: run #207 — success. The current change set tightens the status-check and bypass predicates and parses workflow YAML structurally in tests; its new CI result is pending.
 - Owner-reported setup: the `main` branch protection was configured, the `production` environment was created with a required reviewer, and `GOVERNANCE_READ_TOKEN` was saved as a repository Actions secret. These settings are not independently verified by the connected GitHub API; the runtime preflight will check them when the updated workflow runs on `main`.
 - No merge or production deployment has been performed.
 
