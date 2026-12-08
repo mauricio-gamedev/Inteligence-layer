@@ -57,12 +57,19 @@ jobs:
           printf '%s' "$response" | jq -e '
             .required_pull_request_reviews != null and
             .required_status_checks != null and
-            (((.required_status_checks.contexts // []) + (.required_status_checks.checks // [])) | length > 0) and
+            (
+              ((.required_status_checks.contexts // []) +
+                [(.required_status_checks.checks // [])[]?.context]) |
+              index("quality") != null
+            ) and
+            ((.bypass_pull_request_allowances.users // []) | length == 0) and
+            ((.bypass_pull_request_allowances.teams // []) | length == 0) and
+            ((.bypass_pull_request_allowances.apps // []) | length == 0) and
             .enforce_admins.enabled == true and
             (.allow_force_pushes.enabled // false) == false and
             (.allow_deletions.enabled // false) == false
           ' >/dev/null || {
-            echo "::error::main must require pull requests and CI checks, enforce rules for administrators, and block force pushes and branch deletion."
+            echo "::error::main must require pull requests and the quality CI check, have no pull-request bypass actors, enforce rules for administrators, and block force pushes and branch deletion."
             exit 1
           }
 
