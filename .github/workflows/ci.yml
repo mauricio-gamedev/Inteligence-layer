@@ -23,3 +23,6 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Validate source and tests
         run: npm run check
+
+      - name: Verify isolated D1 export and restore
+        run: node tests/d1-recovery-smoke.js
