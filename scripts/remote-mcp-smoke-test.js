@@ -7,6 +7,7 @@ const token = process.env.MCP_ACCESS_TOKEN;
 const tokenPattern = /^[A-Za-z0-9_-]{32,256}$/;
 const expectedTools = [
   "analyze_requirement_quality",
+  "assess_project_readiness",
   "audit_implementation_plan",
   "create_project_contract",
   "delete_technical_lesson",
@@ -98,7 +99,7 @@ async function run() {
     await withTimeout(client.connect(transport), "Remote MCP initialize handshake");
     const discovered = await withTimeout(client.listTools(), "Remote MCP tools/list");
     const names = discovered.tools.map((tool) => tool.name).sort();
-    assert.deepEqual(names, expectedTools, "Remote MCP must expose exactly the eight expected tools.");
+    assert.deepEqual(names, expectedTools, "Remote MCP must expose exactly the nine expected tools.");
 
     async function callTool(name, args) {
       const raw = await withTimeout(client.callTool({ name, arguments: args }), name + " tool/call");
@@ -124,6 +125,24 @@ async function run() {
     });
     assert.equal(contractResult.readiness, "READY_FOR_PLAN");
     assert.ok(contractResult.contract);
+
+    const assessmentResult = await callTool("assess_project_readiness", {
+      contract: {
+        projectName: "Remote unified assessment verification",
+        goal: "Expose the combined assessment through the authenticated MCP endpoint.",
+        requirements: [
+          { id: "REQ-ASSESS-REMOTE-1", statement: "The authenticated assessment returns a mapped plan audit.", priority: "must" },
+        ],
+        acceptanceCriteria: [
+          { id: "AC-ASSESS-REMOTE-1", description: "The result contains planAudit.status equal to READY_FOR_IMPLEMENTATION.", required: true, coversRequirementIds: ["REQ-ASSESS-REMOTE-1"] },
+        ],
+      },
+      planSteps: [
+        { id: "STEP-ASSESS-REMOTE-1", description: "Invoke the unified assessment with the mapped requirement.", coversRequirementIds: ["REQ-ASSESS-REMOTE-1"] },
+      ],
+    });
+    assert.equal(assessmentResult.status, "READY_FOR_IMPLEMENTATION");
+    assert.equal(assessmentResult.planAudit.status, "READY_FOR_IMPLEMENTATION");
 
     const qualityResult = await callTool("analyze_requirement_quality", {
       contract: {
@@ -245,7 +264,7 @@ async function run() {
 
     console.log(
       "Remote MCP verification passed: HTTPS health, D1 availability, unauthenticated 401, "
-      + "authenticated initialize, all 8 tools discovered, "
+      + "authenticated initialize, all 9 tools discovered, "
       + toolCalls + " tool calls, contract creation, requirement analysis, plan audit, "
       + "implementation review, delivery verification, persistent D1 search, and exact-ID deletion.",
     );

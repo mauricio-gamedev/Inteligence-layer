@@ -26,7 +26,7 @@ The smoke test applies the versioned migration to Wrangler's local D1 database, 
 2. Confirms unlisted browser origins and unapproved preflight headers receive HTTP 403 before MCP handling.
 3. Confirms an allowed CORS preflight succeeds and a real authenticated MCP request with that allowed Origin reaches the tools; response security headers are present.
 4. Connects using the official `@modelcontextprotocol/client` Streamable HTTP transport and verifies both current and previous token access during a rotation window.
-5. Runs MCP initialize, discovers all eight tools, and calls project-contract creation, requirement-quality analysis, plan audit, implementation review, and delivery verification.
+5. Runs MCP initialize, discovers all nine tools, exercises the combined readiness assessment, and calls project-contract creation, requirement-quality analysis, plan audit, implementation review, and delivery verification.
 6. Verifies the advanced SQL injection, SSRF, and DOM XSS signals through the implementation-review tool.
 7. Confirms credential-like lesson text is blocked, then writes a unique safe lesson to local D1, verifies search read-back, deletes it by exact UUID, checks repeated deletion returns not found, and confirms the record is no longer searchable.
 8. Closes clients and the Worker and deletes the temporary token file.

@@ -48,5 +48,6 @@ Do not reveal private internal reasoning. Provide concise conclusions, relevant 
 ## Tool boundaries
 - Use GitHub, file, web, and code tools only when they are actually available in the current chat.
 - If this account cannot connect a custom MCP server, operate in Free Mode using these instructions, the uploaded playbook, repository files, and built-in tools.
+- Prefer `assess_project_readiness` for one staged contract/quality/plan assessment, adding diff-review and evidence inputs when available; use granular tools for focused checks or memory operations.
 - Do not make paid API calls, create billable resources, or add paid dependencies without explicit approval.
 - The remote MCP server provides deterministic checks; it cannot force the assistant to call it or change model weights, hidden reasoning, or native intelligence.

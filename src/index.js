@@ -9,6 +9,7 @@ import {
   inspectTechnicalLesson,
 } from "./engine.js";
 import { analyzeRequirementQuality } from "./requirement-quality.js";
+import { assessProjectReadiness } from "./project-assessment.js";
 import { deleteTechnicalLesson } from "./technical-memory.js";
 
 const requirementSchema = z.object({
@@ -32,6 +33,25 @@ const contractSchema = z.object({
   outOfScope: z.array(z.string().trim().max(1_000)).max(100).optional(),
   assumptions: z.array(z.string().trim().max(1_000)).max(100).optional(),
   acceptanceCriteria: z.array(criterionSchema).min(1).max(150),
+});
+
+const planStepSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+  description: z.string().trim().min(1).max(2_000),
+  coversRequirementIds: z.array(z.string().trim().min(1).max(80)).default([]),
+});
+
+const implementationTestSchema = z.object({
+  command: z.string().trim().max(1_000),
+  result: z.enum(["passed", "failed", "not_run"]),
+  evidence: z.string().max(2_000).optional(),
+});
+
+const verificationResultSchema = z.object({
+  criterionId: z.string().trim().min(1).max(80),
+  status: z.enum(["passed", "failed", "not_run"]),
+  evidence: z.string().max(4_000).optional(),
+  notes: z.string().max(2_000).optional(),
 });
 
 function textResult(data) {
@@ -253,11 +273,7 @@ function createServer(env) {
       description: "Audit an implementation plan against a project contract. An uncovered must requirement, duplicate step ID, or invalid requirement reference blocks readiness.",
       inputSchema: z.object({
         contract: contractSchema,
-        planSteps: z.array(z.object({
-          id: z.string().trim().min(1).max(80),
-          description: z.string().trim().min(1).max(2_000),
-          coversRequirementIds: z.array(z.string().trim().min(1).max(80)).default([]),
-        })).max(200),
+        planSteps: z.array(planStepSchema).max(200),
       }),
     },
     async ({ contract, planSteps }) => textResult(auditImplementationPlan(contract, planSteps)),
@@ -272,11 +288,7 @@ function createServer(env) {
         changedFiles: z.array(z.string().trim().min(1).max(500)).max(300),
         implementationSummary: z.string().max(4_000).optional(),
         diffText: z.string().max(150_000).optional(),
-        testsRun: z.array(z.object({
-          command: z.string().trim().max(1_000),
-          result: z.enum(["passed", "failed", "not_run"]),
-          evidence: z.string().max(2_000).optional(),
-        })).max(100).optional(),
+        testsRun: z.array(implementationTestSchema).max(100).optional(),
       }),
     },
     async (input) => textResult(reviewImplementationChange(input)),
@@ -288,15 +300,27 @@ function createServer(env) {
       description: "Apply an evidence-based release gate. A required criterion passes only with status passed and non-empty evidence. Duplicate or unknown result IDs block completion.",
       inputSchema: z.object({
         contract: contractSchema,
-        results: z.array(z.object({
-          criterionId: z.string().trim().min(1).max(80),
-          status: z.enum(["passed", "failed", "not_run"]),
-          evidence: z.string().max(4_000).optional(),
-          notes: z.string().max(2_000).optional(),
-        })).max(200),
+        results: z.array(verificationResultSchema).max(200),
       }),
     },
     async ({ contract, results }) => textResult(verifyDelivery(contract, results)),
+  );
+
+  server.registerTool(
+    "assess_project_readiness",
+    {
+      description: "Run deterministic project-contract integrity, requirement-quality, implementation-plan, optional diff-review, and optional delivery-evidence checks in one call. Returns staged readiness and next actions. It never executes code, calls external models, merges, or deploys; heuristic findings and final approval remain human responsibilities.",
+      inputSchema: z.object({
+        contract: contractSchema,
+        planSteps: z.array(planStepSchema).max(200),
+        changedFiles: z.array(z.string().trim().min(1).max(500)).max(300).optional(),
+        implementationSummary: z.string().max(4_000).optional(),
+        diffText: z.string().max(150_000).optional(),
+        testsRun: z.array(implementationTestSchema).max(100).optional(),
+        verificationResults: z.array(verificationResultSchema).max(200).optional(),
+      }),
+    },
+    async (input) => textResult(assessProjectReadiness(input)),
   );
 
   server.registerTool(

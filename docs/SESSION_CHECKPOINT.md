@@ -15,6 +15,15 @@ Version: `0.1.0`
 - Phase 3C was merged in PR #14 as `b60727b3f062a9ae2c041fd3ddc1e0b45d08efda`. PR CI run #272 / `47964269347`, branch CI run #271 / `47964213326`, and main CI run #273 / `47964399043` passed. The 53 unit tests, Worker dry-run, eight-tool MCP/D1 integration, and isolated SQL export/import recovery drill passed.
 - Phase 3C documents rate-limit trade-offs, D1 Time Travel/export recovery, and Worker rollback. No production limiter, D1 migration, backup export, or destructive restore was enabled or run.
 
+## Phase 4A — Unified project readiness assessment
+
+- New work is isolated on `feat/unified-project-readiness`, based on main commit `a099184014ffeda5deff57fdd9d2c5bfda7f55b7`.
+- The branch adds deterministic `assess_project_readiness` orchestration while preserving all existing granular tools.
+- The tool composes contract integrity, requirement-quality analysis, plan coverage, optional diff review, and optional evidence delivery. It does not execute code, call an external model, commit, merge, or deploy.
+- Local and remote MCP smoke-test expectations are updated from eight to nine tools; GitHub Actions is the source of truth for execution evidence.
+- The pull request is not merged. Production remains on the previously verified eight-tool Worker version `235f5fbd-5113-49cb-bf44-e3a12171026f` pending separate approval for any later deployment.
+- Phase roadmap: `docs/PHASE_4_ROADMAP.md`.
+
 ## Current production state
 
 - Cloudflare Worker: `intelligence-layer-mcp`
@@ -131,9 +140,10 @@ Version: `0.1.0`
 
 ## Next steps
 
-1. Keep production rate limiting deferred until Cloudflare Free entitlement/cost and endpoint coverage are verified; do not add paid resources by default.
-2. Follow the documented manual SQL export cadence and keep exports encrypted and outside the repository.
-3. Do not run a production Time Travel restore or remote SQL import without explicit owner approval and a verified recovery target.
+1. Review and validate the Phase 4A pull request; do not merge or deploy without explicit owner approval.
+2. Keep production rate limiting deferred until Cloudflare Free entitlement/cost and endpoint coverage are verified; do not add paid resources by default.
+3. Follow the documented manual SQL export cadence and keep exports encrypted and outside the repository.
+4. Do not run a production Time Travel restore or remote SQL import without explicit owner approval and a verified recovery target.
 
 ## Delivery guardrails
 
