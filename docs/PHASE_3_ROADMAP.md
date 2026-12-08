@@ -1,7 +1,7 @@
 # Phase 3 Roadmap — Memory Lifecycle and Operational Resilience
 
-Status: Phase 2 deployed successfully; Phase 3A implementation is in progress on `feat/technical-memory-delete`.
-Production baseline: Cloudflare Worker version `9f284bf1-25d8-4dad-a216-8fe368253a73` passed deployment run #12. The deployed Worker still exposes seven tools until Phase 3A is merged and separately deployed.
+Status: Phase 2 deployed successfully; Phase 3A implementation is merged in PR #11 and passed CI. Its production deployment is waiting at the GitHub `production` environment approval gate in run #13.
+Production baseline: Cloudflare Worker version `9f284bf1-25d8-4dad-a216-8fe368253a73` passed deployment run #12. Production currently exposes seven tools; `main` contains the eighth tool until run #13 is approved and passes its remote smoke test.
 
 ## Goal
 
@@ -11,7 +11,7 @@ Phase 3 is deliberately incremental. It prioritizes the existing D1 technical-me
 
 ## Phase 3A — Technical-memory lifecycle
 
-Status: implementation in progress; merge and production deployment are still pending.
+Status: merged in PR #11; PR CI #248 and main CI #249 passed. Production deployment remains pending run #13.
 
 ### Scope
 
@@ -68,7 +68,7 @@ Status: implementation in progress; merge and production deployment are still pe
 ## Execution order
 
 1. Phase 2 production release completed and remote smoke test passed in run #12.
-2. Finish Phase 3A on `feat/technical-memory-delete`, run CI, review the full diff, then merge and deploy through the protected production gate.
+2. Phase 3A implementation is merged and CI is green; approve run #13 through the protected production gate, then verify the remote eight-tool smoke test.
 3. Complete Phase 3B health/diagnostic tests.
 4. Research provider limits and choose a safe Phase 3C rate-limit/recovery design before changing production resources.
 
