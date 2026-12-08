@@ -35,6 +35,11 @@ A stateless MCP server exposes deterministic engineering tools to compatible MCP
 - Optional Cloudflare D1 for technical lessons.
 - No external model API call by default.
 
+## HTTP diagnostics
+
+- `GET /health` is a liveness check. HTTP 200 means the Worker is responding; it does not claim that dependencies are ready.
+- `GET /ready` is a readiness check. HTTP 200 requires valid authentication configuration, an available D1 binding, and a successful D1 query. HTTP 503 reports a non-ready state using non-secret boolean checks only.
+
 ## Development
 
 Requires Node.js 22+. Read AGENTS.md, then run npm install and npm run check. The full check runs unit tests, a Wrangler dry-run bundle, and an authenticated MCP protocol smoke test using an ephemeral local token. To run the Worker manually, set MCP_ACCESS_TOKEN (at least 32 characters) in .dev.vars before using /mcp. Never commit local secret files. Technical memory uses a versioned D1 schema and a best-effort credential-pattern filter; do not submit secrets or sensitive personal data. See docs/SECURITY_DEPLOYMENT.md before configuring a private deployment.
