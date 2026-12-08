@@ -238,8 +238,8 @@ async function run() {
   const previousTools = await withTimeout(previousClient.listTools(), "previous-token tools/list");
   assert.deepEqual(previousTools.tools.map((tool) => tool.name).sort(), names);
   assert.deepEqual(names, [
-    "assess_project_readiness",
     "analyze_requirement_quality",
+    "assess_project_readiness",
     "audit_implementation_plan",
     "create_project_contract",
     "delete_technical_lesson",
