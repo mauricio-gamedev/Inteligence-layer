@@ -26,9 +26,9 @@ The smoke test applies the versioned migration to Wrangler's local D1 database, 
 2. Confirms unlisted browser origins and unapproved preflight headers receive HTTP 403 before MCP handling.
 3. Confirms an allowed CORS preflight succeeds and a real authenticated MCP request with that allowed Origin reaches the tools; response security headers are present.
 4. Connects using the official `@modelcontextprotocol/client` Streamable HTTP transport and verifies both current and previous token access during a rotation window.
-5. Runs MCP initialize, discovers all seven tools, and calls project-contract creation, requirement-quality analysis, plan audit, implementation review, and delivery verification.
+5. Runs MCP initialize, discovers all eight tools, and calls project-contract creation, requirement-quality analysis, plan audit, implementation review, and delivery verification.
 6. Verifies the advanced SQL injection, SSRF, and DOM XSS signals through the implementation-review tool.
-7. Confirms credential-like lesson text is blocked, then writes a unique safe lesson to local D1 and verifies that searching returns the same record ID.
+7. Confirms credential-like lesson text is blocked, then writes a unique safe lesson to local D1, verifies search read-back, deletes it by exact UUID, checks repeated deletion returns not found, and confirms the record is no longer searchable.
 8. Closes clients and the Worker and deletes the temporary token file.
 
 The test does not deploy to Cloudflare, create a remote database, or create billable resources. The local D1 state is isolated to the CI checkout.
@@ -74,7 +74,7 @@ The production deployment workflow runs `npm run test:remote` after publishing t
 
 1. The public health endpoint reports the expected service, healthy status, authentication enabled, and an available D1 binding.
 2. An unauthenticated MCP request is rejected with HTTP 401.
-3. The official Streamable HTTP MCP client completes the authenticated initialize handshake and discovers exactly seven tools.
+3. The official Streamable HTTP MCP client completes the authenticated initialize handshake and discovers exactly eight tools.
 4. The contract, requirement-quality, plan-audit, implementation-review, and delivery-verification tools execute successfully.
 5. The technical-memory search can read remote D1. A single clearly labeled deployment-verification lesson is written only if it does not already exist, then read back.
 
