@@ -76,7 +76,7 @@ The production deployment workflow runs `npm run test:remote` after publishing t
 2. An unauthenticated MCP request is rejected with HTTP 401.
 3. The official Streamable HTTP MCP client completes the authenticated initialize handshake and discovers exactly eight tools.
 4. The contract, requirement-quality, plan-audit, implementation-review, and delivery-verification tools execute successfully.
-5. The technical-memory search can read remote D1. A single clearly labeled deployment-verification lesson is written only if it does not already exist, then read back.
+5. The technical-memory search can read remote D1. A stable deployment-verification marker is read back, then a uniquely identified temporary lesson is written, searched, deleted by UUID, confirmed absent from search, and cleaned up.
 
 The remote test never prints or exposes the bearer token. It is separate from the local test: the local test uses ephemeral credentials and local D1, while this remote test verifies the actual deployed Cloudflare resources.
 
