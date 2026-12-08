@@ -6,7 +6,7 @@ Reduce repeated tool orchestration while preserving the existing deterministic c
 
 ## Phase 4A — Unified project readiness assessment
 
-Status: implementation prepared on `feat/unified-project-readiness`; pull request and required CI validation are the next checkpoints. No production Worker or D1 resources are changed by this work.
+Status: merged into `main` by PR #16 as `3f7d6a0c329a210e8277cfe9694e931833c23a10`. Branch CI #295 and main CI #297 passed. Production workflow run #15 passed its governance preflight and is waiting for the required `production` environment approval. The production Worker and D1 schema remain unchanged until that approval and the remote smoke test complete.
 
 ### Scope
 
