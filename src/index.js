@@ -9,6 +9,7 @@ import {
   inspectTechnicalLesson,
 } from "./engine.js";
 import { analyzeRequirementQuality } from "./requirement-quality.js";
+import { deleteTechnicalLesson } from "./technical-memory.js";
 
 const requirementSchema = z.object({
   id: z.string().trim().min(1).max(80),
@@ -355,6 +356,17 @@ function createServer(env) {
 
       return textResult({ persisted: true, storageAvailable: true, record });
     },
+  );
+
+  server.registerTool(
+    "delete_technical_lesson",
+    {
+      description: "Delete one technical lesson by its exact record UUID. Returns only whether the record was deleted; it never returns the lesson content and does not support bulk deletion.",
+      inputSchema: z.object({
+        id: z.string().uuid(),
+      }),
+    },
+    async ({ id }) => textResult(await deleteTechnicalLesson(env.DB, id)),
   );
 
   server.registerTool(
