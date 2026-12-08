@@ -60,7 +60,7 @@ jobs:
             (
               ((.required_status_checks.contexts // []) +
                 [(.required_status_checks.checks // [])[]?.context]) |
-              index("quality") != null
+              any(.[]; . == "quality" or startswith("CI / quality"))
             ) and
             ((.bypass_pull_request_allowances.users // []) | length == 0) and
             ((.bypass_pull_request_allowances.teams // []) | length == 0) and
