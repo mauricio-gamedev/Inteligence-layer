@@ -28,7 +28,7 @@ Store it in a local `.dev.vars` file for development or a GitHub Actions secret 
 - Browser preflight accepts only GET, POST, DELETE and the headers used by the MCP Streamable HTTP transport. Unknown requested headers or origins are rejected. The smoke test verifies both an allowed preflight and an authenticated MCP call carrying an allowed Origin.
 - The Worker adds `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and a restrictive `Permissions-Policy`.
 - MCP requests are limited by the declared `Content-Length` header to `MCP_MAX_REQUEST_BYTES` (200,000 by default). This is a declared-length guard, not a streaming body inspection system.
-- Rate limiting is not implemented in the Worker. Before enabling broad access, configure an appropriate Cloudflare rate-limit/WAF policy and monitor 401/403/413 responses and Worker errors.
+- Built-in rate limiting is not enabled. Phase 3C documents why the Workers Rate Limiting binding is deferred pending Free-plan/cost confirmation and why the Free WAF rule is not a per-owner limiter for the current `workers.dev` endpoint. See `docs/PHASE_3C_ABUSE_RECOVERY.md` before any expansion.
 
 Configure browser origins as a non-secret Worker variable. For example:
 
@@ -54,7 +54,7 @@ npm run db:migrate:local
 
 The authenticated integration test applies the same migration to Wrangler's local D1 database, writes a unique technical lesson, searches for it, and verifies that the persisted record is returned. It does not create a remote database or incur Cloudflare charges.
 
-Memory safety remains best effort. The credential-pattern filter is not a guarantee that content is free of secrets or personal information. Store only reusable technical lessons; do not store private data, credentials, customer content, or project secrets. A data-retention and deletion policy is still needed before shared or regulated use.
+Memory safety remains best effort. The credential-pattern filter is not a guarantee that content is free of secrets or personal information. Store only reusable technical lessons; do not store private data, credentials, customer content, or project secrets. See `docs/PHASE_3C_ABUSE_RECOVERY.md` for the current Time Travel, export, retention, and recovery runbook. Backups contain lesson content and must remain private.
 
 ## Configure the prepared production workflow
 
@@ -93,6 +93,6 @@ The previous-token slot exists only to allow a short transition. It is not inten
 - Public multi-tenant access or anonymous MCP access.
 - Built-in rate limiting and abuse detection.
 - A complete secret scanner or guaranteed privacy filter for technical memory.
-- Remote D1 creation, account setup, production deployment, backup policy, or disaster-recovery validation.
+- Automatic scheduled backup exports or remote destructive Time Travel restore. The local export/import drill does not claim production restore validation.
 
 Do not mark the service production-ready for multiple users until an actual OAuth 2.1 authorization design is implemented and reviewed, and rate limiting, retention, monitoring, incident response, and deployment rollback have been tested.
