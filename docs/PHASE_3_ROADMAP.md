@@ -1,7 +1,7 @@
 # Phase 3 Roadmap — Memory Lifecycle and Operational Resilience
 
-Status: planned; implementation has not started.
-Baseline: Phase 2 release-governance code is merged, but its first production deployment is still awaiting the GitHub `production` environment approval.
+Status: Phase 2 deployed successfully; Phase 3A implementation is in progress on `feat/technical-memory-delete`.
+Production baseline: Cloudflare Worker version `9f284bf1-25d8-4dad-a216-8fe368253a73` passed deployment run #12. The deployed Worker still exposes seven tools until Phase 3A is merged and separately deployed.
 
 ## Goal
 
@@ -10,6 +10,8 @@ Improve the reliability and controllability of the private, single-owner Intelli
 Phase 3 is deliberately incremental. It prioritizes the existing D1 technical-memory and production-operability gaps rather than introducing multi-user access before the service has the controls needed to support it.
 
 ## Phase 3A — Technical-memory lifecycle
+
+Status: implementation in progress; merge and production deployment are still pending.
 
 ### Scope
 
@@ -65,10 +67,10 @@ Phase 3 is deliberately incremental. It prioritizes the existing D1 technical-me
 
 ## Execution order
 
-1. Complete and verify the Phase 2 production release.
-2. Implement Phase 3A on a feature branch, with tests and a reviewed PR.
+1. Phase 2 production release completed and remote smoke test passed in run #12.
+2. Finish Phase 3A on `feat/technical-memory-delete`, run CI, review the full diff, then merge and deploy through the protected production gate.
 3. Complete Phase 3B health/diagnostic tests.
-4. Research the provider limits and choose a safe Phase 3C rate-limit/recovery design before changing production resources.
+4. Research provider limits and choose a safe Phase 3C rate-limit/recovery design before changing production resources.
 
 ## Non-goals
 

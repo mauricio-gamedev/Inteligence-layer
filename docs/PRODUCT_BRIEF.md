@@ -34,7 +34,7 @@ Provide a quality-engineering companion that improves requirement fidelity, impl
 - Changed-path impact classification for dependencies, database schema, authentication/security, APIs, CI/deployment, native platform configuration, and tests.
 - Evidence-based delivery gate.
 - Duplicate and unknown verification-result detection.
-- D1 technical memory with a versioned SQL migration and local persistence integration test.
+- D1 technical memory with a versioned SQL migration, local persistence integration tests, and safe exact-ID single-record deletion.
 - Private bearer-token gate with token-rotation support, exact Origin allowlisting, CORS preflight restrictions, response security headers, and a declared request-size guard.
 - Prepared deployment workflow with a D1 migration step and Cloudflare Worker secret upload.
 - ChatGPT Free Project instruction pack.

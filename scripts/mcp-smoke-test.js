@@ -229,6 +229,7 @@ async function run() {
     "analyze_requirement_quality",
     "audit_implementation_plan",
     "create_project_contract",
+    "delete_technical_lesson",
     "record_technical_lesson",
     "review_implementation_change",
     "search_technical_lessons",
@@ -377,7 +378,38 @@ async function run() {
   assert.ok(searchResult.count >= 1);
   assert.ok(searchResult.lessons.some((lesson) => lesson.id === safeLessonResult.record.id));
 
-  console.log("MCP integration passed: auth gate, origin/CORS checks, token rotation, local D1 persistence, initialize, 7 tools discovered, 8 tool invocations, requirement quality analysis, advanced review, delivery gate, and memory secret filter.");
+  const invalidDeleteCall = await withTimeout(client.callTool({
+    name: "delete_technical_lesson",
+    arguments: { id: "not-a-uuid" },
+  }), "invalid delete_technical_lesson tool/call");
+  assert.equal(invalidDeleteCall.isError, true, "Invalid lesson IDs must be rejected by input validation.");
+
+  const deleteCall = await withTimeout(client.callTool({
+    name: "delete_technical_lesson",
+    arguments: { id: safeLessonResult.record.id },
+  }), "delete_technical_lesson tool/call");
+  const deleteResult = parseToolJson(deleteCall, "delete_technical_lesson");
+  assert.equal(deleteResult.deleted, true);
+  assert.equal(deleteResult.storageAvailable, true);
+  assert.equal(deleteResult.id, safeLessonResult.record.id);
+  assert.equal("lesson" in deleteResult, false, "Deletion must not return lesson content.");
+
+  const repeatedDeleteCall = await withTimeout(client.callTool({
+    name: "delete_technical_lesson",
+    arguments: { id: safeLessonResult.record.id },
+  }), "repeated delete_technical_lesson tool/call");
+  const repeatedDeleteResult = parseToolJson(repeatedDeleteCall, "delete_technical_lesson");
+  assert.equal(repeatedDeleteResult.deleted, false, "Deleting an already-deleted ID must report not found.");
+
+  const afterDeleteCall = await withTimeout(client.callTool({
+    name: "search_technical_lessons",
+    arguments: { query: safeLessonResult.record.lesson, limit: 5 },
+  }), "post-delete search_technical_lessons tool/call");
+  const afterDeleteResult = parseToolJson(afterDeleteCall, "post-delete search_technical_lessons");
+  assert.equal(afterDeleteResult.storageAvailable, true);
+  assert.equal(afterDeleteResult.lessons.some((lesson) => lesson.id === safeLessonResult.record.id), false);
+
+  console.log("MCP integration passed: auth gate, origin/CORS checks, token rotation, local D1 persistence, initialize, 8 tools discovered, 12 tool invocations, requirement quality analysis, advanced review, delivery gate, memory secret filter, and exact-ID deletion.");
 }
 
 async function cleanup() {

@@ -3,16 +3,16 @@
 Date: 2026-12-07 (Manaus, UTC-04)
 Project: Intelligence Layer
 Repository: mauricio-gamedev/Inteligence-layer
-Current main baseline: `b5fa494c509d773c49cd509e10e565d635a39787`
+Current main baseline: `ab84152e1a71741deb28d7872f5ab0f61bdab216`
 Version: `0.1.0`
 
 ## Current repository state
 
 - `main` is protected.
-- PRs #7, #8, and #9 are merged.
-- No open pull requests were present at this checkpoint.
-- Main CI run #230 / `47954705034`: success on `b5fa494c509d773c49cd509e10e565d635a39787`.
-- The latest merged change, PR #9, updates documentation only; it does not change Worker runtime code.
+- PRs #7, #8, #9, and #10 are merged.
+- Main CI run #232 / `47960821869`: success on `ab84152e1a71741deb28d7872f5ab0f61bdab216`.
+- Phase 3A implementation is in progress on feature branch `feat/technical-memory-delete`; its proposed code exposes eight tools, while the currently deployed Worker still exposes seven until the change is merged and deployed.
+- The Phase 3A branch has not yet been merged or deployed.
 
 ## Current production state
 
@@ -23,20 +23,19 @@ Version: `0.1.0`
 - Private bearer-token authentication is configured through Worker secrets.
 - The Worker is a private, single-owner MCP service. OAuth 2.1, per-user identities/scopes, multi-tenant access, and built-in rate limiting are not implemented.
 
-### Latest production release attempt
+### Latest production deployment
 
-- Production workflow run #12 / `47953751437` was triggered from commit `99462c62b97d5a08a76e798dd2271c6de22713f2`, after PR #8 merged.
-- The governance preflight completed successfully. It confirmed that `main` branch protection and the `production` environment required-reviewer rule are readable and configured.
-- The `Deploy production Worker` job remains waiting at the GitHub `production` environment approval gate.
-- GitHub's current connected integration can inspect the run and jobs but does not expose the pending-deployment approval operation. Do not bypass or remove the environment gate. Resume by reviewing and approving run #12 in GitHub Actions.
-- No Cloudflare Worker deployment, remote D1 migration, or secret update has run in workflow #12.
-- PR #9 changed only `docs/SESSION_CHECKPOINT.md`, so the runtime code in the pending deployment is the same Worker source now present on `main`; the commit differs only by the documentation checkpoint.
-- The last confirmed deployed Worker version is `c4ab37a7-14b3-414f-afb8-82e7355b383a` from successful deployment run #6. Do not treat Phase 2 governance as deployed until run #12 completes.
+- Production workflow run #12 / `47953751437`: completed successfully after owner approval of the `production` environment gate.
+- The governance preflight passed and the deploy job validated deployment configuration, generated a temporary Wrangler config, completed a Worker bundle dry-run, and applied remote D1 migrations. Wrangler reported `No migrations to apply`; the release did not modify the D1 schema.
+- Worker deployment succeeded. Cloudflare reported version ID `9f284bf1-25d8-4dad-a216-8fe368253a73` for `intelligence-layer-mcp`.
+- The authenticated remote smoke test passed: HTTPS health, D1 availability, unauthenticated HTTP 401, authenticated initialize, all seven tools discovered, six tool calls, and persistent D1 search.
+- Temporary `.secrets.deploy` and `wrangler.deploy.jsonc` files were removed by the workflow.
+- The deployed source corresponds to Phase 2 governance at commit `99462c62b97d5a08a76e798dd2271c6de22713f2`. PR #10 and the Phase 3A branch are documentation/code changes made after that deployment; they are not yet deployed.
 
 ## Delivered foundation
 
 - ChatGPT Free Mode with persistent Project instructions, operating playbook, and setup guide.
-- Remote MCP Worker with seven deterministic tools and optional technical memory.
+- Remote MCP Worker with seven deterministic tools and optional D1 technical memory. Phase 3A adds an eighth tool on an unmerged feature branch.
 - Requirement contracts, deterministic requirement-quality analysis, implementation-plan coverage, advanced diff review, changed-path impact classification, and an evidence-based delivery gate.
 - GitHub Actions CI, Wrangler bundle dry-run, and authenticated MCP integration tests.
 
@@ -81,15 +80,15 @@ Version: `0.1.0`
 - Added `migrations/0001_technical_lessons.sql` with category/length/JSON checks and indexes.
 - Added D1 binding `DB` in `wrangler.jsonc`, with an all-zero database ID placeholder intended only for local development and replacement in a generated deployment config.
 - Added `db:migrate:local` and `db:migrate:remote` npm scripts; remote migration requires a real database ID and Cloudflare credentials.
-- The MCP integration test applies the migration to Wrangler's local D1, saves a unique safe lesson, searches for it, and confirms the exact record ID is returned.
+- The MCP integration test applies the migration to Wrangler's local D1, saves a unique safe lesson, searches for it, and confirms the exact record ID is returned. Phase 3A adds an exact-ID delete → search-not-found check; these new checks are awaiting CI.
 - Sensitive/credential-like lesson content is blocked by a best-effort filter; this is not a guarantee that arbitrary personal or secret data is identified.
 
 ### Historical deployment verification
 
-- The last completed production deployment was run #6 / `47938937172`.
-- The previous remote smoke test passed: HTTPS health, D1 availability, unauthenticated HTTP 401, authenticated MCP initialize, discovery of all seven tools, remote tool calls, and persistent D1 search.
+- Production run #6 / `47938937172` deployed Worker version `c4ab37a7-14b3-414f-afb8-82e7355b383a`.
+- Phase 2 run #12 / `47953751437` deployed Worker version `9f284bf1-25d8-4dad-a216-8fe368253a73` and passed the authenticated remote smoke test.
+- Remote verification covered HTTPS health, D1 availability, unauthenticated HTTP 401, authenticated MCP initialize, discovery of all seven deployed tools, remote tool calls, and persistent D1 search.
 - A remote D1 search failure caused by long `LIKE` patterns was reproduced and corrected with parameterized `instr(lower(column), lower(?))`; the updated remote test passed.
-- Run #6 predates Phase 2 release governance. Run #12 is the first release attempt subject to the new gate and is still awaiting environment approval.
 
 ## ChatGPT integration boundary
 
@@ -115,6 +114,7 @@ Version: `0.1.0`
 - PR #7: ChatGPT Free Android integration documentation. Merged as `1332b2f5d2723e0732449a3b4853a3f046dbe66e`; main CI run #225 passed.
 - PR #8: Production Release Governance. Merged as `99462c62b97d5a08a76e798dd2271c6de22713f2`; main CI run #228 passed.
 - PR #9: Post-merge release checkpoint documentation. Merged as `b5fa494c509d773c49cd509e10e565d635a39787`; PR CI run #229 and main CI run #230 passed.
+- PR #10: Release-status correction and Phase 3 roadmap. Merged as `ab84152e1a71741deb28d7872f5ab0f61bdab216`; PR CI run #231 and main CI run #232 passed.
 
 ## Next steps
 

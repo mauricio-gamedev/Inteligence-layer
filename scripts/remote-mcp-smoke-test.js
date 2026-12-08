@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 const endpoint = process.env.MCP_REMOTE_URL;
@@ -8,6 +9,7 @@ const expectedTools = [
   "analyze_requirement_quality",
   "audit_implementation_plan",
   "create_project_contract",
+  "delete_technical_lesson",
   "record_technical_lesson",
   "review_implementation_change",
   "search_technical_lessons",
@@ -190,11 +192,50 @@ async function run() {
       assert.ok(memoryResult.lessons.some((lesson) => lesson.lesson === persistentMarker));
     }
 
+    const deletionMarker = "Intelligence Layer deletion smoke-test marker " + randomUUID();
+    const deletionRecord = await callTool("record_technical_lesson", {
+      category: "testing",
+      lesson: deletionMarker,
+      triggerContext: "The remote smoke test is verifying exact-ID technical-memory deletion.",
+      preventiveAction: "Delete the temporary test lesson after verifying that it is no longer searchable.",
+      tags: ["deployment", "deletion-smoke-test"],
+    });
+    assert.equal(deletionRecord.persisted, true);
+    assert.equal(deletionRecord.storageAvailable, true);
+
+    try {
+      const beforeDelete = await callTool("search_technical_lessons", {
+        query: deletionMarker,
+        category: "testing",
+        limit: 5,
+      });
+      assert.ok(beforeDelete.lessons.some((lesson) => lesson.id === deletionRecord.record.id));
+
+      const deleted = await callTool("delete_technical_lesson", { id: deletionRecord.record.id });
+      assert.equal(deleted.deleted, true);
+      assert.equal(deleted.storageAvailable, true);
+      assert.equal(deleted.id, deletionRecord.record.id);
+      assert.equal("lesson" in deleted, false);
+
+      const afterDelete = await callTool("search_technical_lessons", {
+        query: deletionMarker,
+        category: "testing",
+        limit: 5,
+      });
+      assert.equal(afterDelete.lessons.some((lesson) => lesson.id === deletionRecord.record.id), false);
+    } finally {
+      try {
+        await callTool("delete_technical_lesson", { id: deletionRecord.record.id });
+      } catch {
+        // Best-effort cleanup if an earlier assertion interrupts the deletion check.
+      }
+    }
+
     console.log(
       "Remote MCP verification passed: HTTPS health, D1 availability, unauthenticated 401, "
-      + "authenticated initialize, all 7 tools discovered, "
+      + "authenticated initialize, all 8 tools discovered, "
       + toolCalls + " tool calls, contract creation, requirement analysis, plan audit, "
-      + "implementation review, delivery verification, and persistent D1 search.",
+      + "implementation review, delivery verification, persistent D1 search, and exact-ID deletion.",
     );
   } finally {
     try { await transport.terminateSession(); } catch {}
