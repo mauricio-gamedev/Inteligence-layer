@@ -19,7 +19,7 @@ test("branch protection preflight requires a pull request rule and the repositor
   const script = branchProtectionStep.run;
   assert.match(script, /required_pull_request_reviews != null/);
   assert.match(script, /required_status_checks != null/);
-  assert.match(script, /index\("quality"\) != null/);
+  assert.match(script, /\. == "quality" or startswith\("CI \/ quality"\)/);
 });
 
 test("branch protection preflight rejects all pull-request bypass allowances", () => {
