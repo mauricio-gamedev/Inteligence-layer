@@ -12,7 +12,7 @@ Use a ChatGPT Project with persistent instructions and the playbook in this repo
 - Operating playbook: chatgpt-project/INTELLIGENCE_LAYER_PLAYBOOK.md
 
 ### Remote MCP Mode
-A stateless MCP server exposes deterministic engineering tools to compatible clients. It can be deployed on Cloudflare Workers Free. Direct installation of a custom MCP server in a personal ChatGPT Free account is not currently supported by OpenAI; this mode remains reusable with compatible MCP clients.
+A stateless MCP server exposes deterministic engineering tools to compatible MCP clients. It is deployed on Cloudflare Workers Free and verified against the remote endpoint. This mode is separate from ChatGPT Free: current custom MCP connections in ChatGPT require Business or Enterprise/Edu on the web, and custom MCP connections are not available in the ChatGPT mobile app. For ChatGPT Free on Android, use the Project-based Free Mode above; do not paste the MCP bearer token into Project instructions or third-party browser inspectors.
 
 ## MCP tools
 

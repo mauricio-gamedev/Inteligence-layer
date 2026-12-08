@@ -1,12 +1,20 @@
 # Session Checkpoint
 
-Date: 2026-12-07
+Date: 2026-12-08
 Project: Intelligence Layer
 Repository: mauricio-gamedev/Inteligence-layer
-PR: https://github.com/mauricio-gamedev/Inteligence-layer/pull/1 (draft)
-PR source branch: feat/free-first-foundation
-Implementation branch: feat/deployment-security-d1
-Version: 0.1.0 free-first foundation + requirement quality + advanced code review + private deployment/D1 preparation
+Current main baseline: `f7dccc34002b40bfcacdcd53a15fd3860945802c`
+Version: `0.1.0`
+
+## Current production state
+
+- Cloudflare Worker: `intelligence-layer-mcp`
+- MCP endpoint: `https://intelligence-layer-mcp.miojoplays.workers.dev/mcp`
+- Health endpoint: `https://intelligence-layer-mcp.miojoplays.workers.dev/health`
+- Cloudflare D1 binding: `DB`, database `intelligence-layer-db`
+- Private bearer-token authentication is configured through Worker secrets.
+- The Worker is a private, single-owner MCP service. OAuth 2.1, per-user identities/scopes, multi-tenant access, and built-in rate limiting are not implemented.
+- Production deployment and remote D1 verification were completed in the earlier release sequence; evidence is recorded below.
 
 ## Delivered foundation
 
@@ -60,14 +68,20 @@ Version: 0.1.0 free-first foundation + requirement quality + advanced code revie
 - The MCP integration test applies the migration to Wrangler's local D1, saves a unique safe lesson, searches for it, and confirms the exact record ID is returned. Sensitive/credential-like lesson content remains blocked.
 - Memory safety is still best effort. No sensitive personal data, secrets, or customer content should be stored. Retention and deletion policy remain future work.
 
-### Deployment workflow preparation
+### Production Worker deployment and remote D1 verification
 
-- Reworked `.github/workflows/deploy.yml` to run only from `main` (push path filters or manual dispatch).
-- Requires Cloudflare account/token, D1 UUID, and a valid MCP access-token secret. Pushes skip when deployment configuration is absent; manual dispatch with missing/invalid config fails.
-- Generates a temporary ignored Wrangler config with the real D1 UUID; validates the Worker bundle; applies remote D1 migrations; deploys the Worker and token together using a restricted temporary secrets file; and cleans up temporary deployment files.
-- The workflow was not executed for production. No Cloudflare account resources, remote D1 database, Worker secrets, or public deployment have been created.
+- Cloudflare Worker: `intelligence-layer-mcp`; MCP and health endpoints are listed in Current production state above.
+- D1 binding `DB` is connected to the remote database `intelligence-layer-db`.
+- Private bearer-token authentication is configured through Worker secrets.
+- PR #1–#6 delivered the Worker foundation, security boundary, D1 memory, deployment workflow, remote verification, diagnostics, and search correction.
+- Main CI run #185 / `47938936947`: success.
+- Production deploy #6 / `47938937172`: success.
+- Deployed Worker version: `c4ab37a7-14b3-414f-afb8-82e7355b383a`.
+- Remote smoke test passed: HTTPS health, D1 availability, unauthenticated HTTP 401, authenticated MCP initialize, discovery of all seven tools, six remote tool calls, and persistent D1 search.
+- A remote D1 search failure caused by long `LIKE` patterns was reproduced and corrected with parameterized `instr(lower(column), lower(?))`; the updated remote test passed.
+- The current Phase 2 release-governance changes are proposed separately in PR #8. They have not been merged and have not triggered an additional production deployment.
 
-## Latest implementation-branch validation
+## Historical implementation validation — run #152
 
 GitHub Actions run **#152 / 47923530573**: **success** on commit `6d645615b3f628602c86f7e5caf40314fd5b5a88`.
 
@@ -86,26 +100,34 @@ Earlier validation caught and corrected:
 - An unsupported `--yes` flag on Wrangler's `d1 migrations apply`; removed and revalidated.
 - Cloudflare MCP SDK Origin/Host validation in addition to the Worker's exact Origin/CORS checks; configured explicit `allowedOriginHostnames` and optional `allowedHostnames` without disabling the SDK's validation.
 
-## Not yet verified / limitations
+## ChatGPT integration boundary (verified 2026-12-07)
 
-- The current implementation branch CI passed, but the PR source branch still needs to be fast-forwarded and CI rerun there.
-- No remote D1 database has been created, migrated, or queried.
-- No Cloudflare API token, account ID, D1 database ID variable, or Worker access-token secret has been added to repository settings.
-- No Worker has been deployed to Cloudflare.
-- OAuth 2.1, PKCE, user identity, per-user authorization, public multi-tenant access, built-in rate limiting, automated abuse detection, backup/restore, and disaster-recovery validation are not implemented.
-- Direct custom MCP connection to a personal ChatGPT Free account is not available; use ChatGPT Free Mode through Project instructions and the playbook.
-- No paid external model API calls are used by the MVP.
+- ChatGPT Projects are available on Free and in the Android app. Free Projects support up to five uploaded files.
+- Custom MCP connections in ChatGPT are documented for Business and Enterprise/Edu workspaces on web; the Help Center says custom MCP connections are not available in the mobile app.
+- Pro has limited read/fetch-only MCP support. A personal Free account cannot directly connect this custom MCP server.
+- **ChatGPT Free Mode** is the Project instructions plus the operating playbook. It is persistent process/context guidance, not an executable plugin and does not itself invoke the remote MCP server.
+- Never paste the MCP bearer token into Project instructions, chat messages, repository files, screenshots, or third-party browser inspectors.
+- Setup guide: `docs/FREE_MODE_SETUP.md`.
 
-## Next steps
+## Current limits and not-yet-implemented capabilities
 
-1. Fast-forward PR #1 source branch to this validated implementation, then verify CI on the PR head.
-2. Complete an independent security/deployment review before marking PR #1 ready.
-3. Only after approval, create the remote D1 database, configure scoped Cloudflare credentials/variables and Worker secrets, and run the main-branch production workflow.
-4. Implement and review a real OAuth 2.1 authorization design before any multi-user distribution.
-5. Add rate limiting, retention/deletion policy, monitoring, backups, and rollback/recovery validation before broad production use.
+- OAuth 2.1, PKCE, per-user identity/authorization, multi-tenant access, and multi-user distribution are not implemented.
+- Built-in rate limiting, automated abuse detection, backup/restore, retention/deletion workflows, and disaster-recovery validation are not implemented.
+- Technical-memory credential filtering is best effort. Do not store credentials, sensitive personal information, customer data, or private project content.
+- Requirement analysis and code review use deterministic heuristics; they are not semantic proof, full taint analysis, or a replacement for source review and tests.
+- The remote endpoint remains a private, single-owner bearer-token service.
+- No paid external model API calls are used by the current tool set.
+
+## Current pull requests and next steps
+
+- PR #7: ChatGPT Free Android integration documentation. It is documentation-only and remains open pending owner merge approval.
+- PR #8: Production Release Governance (Phase 2). It adds the fail-closed deployment preflight, classic `main` protection checks, the `production` environment gate, exact CI-check enforcement, bypass rejection, and structural workflow tests. It remains open pending owner merge approval.
+- Merge order should be PR #7 first, then PR #8, so the Free Mode setup documentation is present before the Phase 2 checkpoint references it.
+- After PR #8 is merged, the first production workflow run must be reviewed and explicitly approved in the `production` environment before any Cloudflare migration or deployment step can proceed.
 
 ## Delivery guardrails
 
-- All substantive changes stay on feature branches.
-- PR #1 remains draft until separate review is complete.
-- No merge, remote database creation, secret upload, public deployment, paid API call, or billable resource creation has been performed.
+- Keep substantive changes on feature branches.
+- Run CI and review the full diff before proposing a merge.
+- The current PRs have not been merged as part of this implementation work.
+- Do not approve a production environment deployment or modify Cloudflare production resources without explicit owner authorization.

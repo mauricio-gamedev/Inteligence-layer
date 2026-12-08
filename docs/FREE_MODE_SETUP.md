@@ -1,34 +1,64 @@
-# Using Intelligence Layer with ChatGPT Free
+# Using Intelligence Layer with ChatGPT Free on Android
 
-## Why Free Mode exists
+## Recommended integration
 
-OpenAI's current Help Center says personal ChatGPT Free accounts cannot create or publish new GPTs, and custom MCP server connections are available to Business and Enterprise/Edu workspaces. ChatGPT Projects are available on Free and support project instructions and reference files.
+Use a ChatGPT Project named **Intelligence Layer**. Projects keep their own chats, instructions, and reference files together and are available in ChatGPT Free and the Android app.
 
-Free Mode uses a Project instruction pack plus a playbook. It requires no subscription, OpenAI API key, external model, custom MCP connection, or paid hosting. It is a process/context layer, not an executable plugin: it cannot force calls to external services or add tools unavailable to the account.
+This is the supported no-cost workflow for a personal Free account. It installs the project's operating instructions and playbook as persistent context; it does **not** install or execute the remote MCP tools inside ChatGPT.
 
-## Setup on the ChatGPT mobile app
+## Create the Project on Android
 
-1. Open the ChatGPT sidebar and create a Project named Intelligence Layer.
-2. Open Project settings and locate its custom instructions.
-3. Copy all content from chatgpt-project/PROJECT_INSTRUCTIONS.md into the Project instructions field.
-4. Upload chatgpt-project/INTELLIGENCE_LAYER_PLAYBOOK.md as a Project file.
-5. Start substantial development chats inside this Project so its instructions and playbook are in context.
+1. Open ChatGPT and open **Explore → Projects**. In the Android Apps layout, open **More → Projects**. The exact entry point can vary with the app layout.
+2. Tap the **+** button and create a project named **Intelligence Layer**.
+3. Open the new project. Tap the **•••** menu, then **Project settings**.
+4. In **Instructions**, paste the complete contents of [PROJECT_INSTRUCTIONS.md](../chatgpt-project/PROJECT_INSTRUCTIONS.md).
+5. Open the project's sources/files area and upload [INTELLIGENCE_LAYER_PLAYBOOK.md](../chatgpt-project/INTELLIGENCE_LAYER_PLAYBOOK.md) as a project file.
+6. Start development conversations inside this Project.
 
-If the mobile app does not expose the Project instruction editor, open ChatGPT in a mobile browser and use Project settings there. Do not try to create a custom GPT; personal Free accounts cannot create new GPTs.
+Free supports up to five files per Project. This setup needs only one uploaded file; the instruction pack goes into the Project Instructions field.
 
-## Daily use
+## First message inside the Project
 
-Start a substantial task with: Apply the Intelligence Layer workflow. Inspect the repository first, formalize my requirements, map the implementation plan to them, make the smallest safe change, run the available tests, inspect the final diff, and report evidence and remaining risks. Do not claim completion without verification.
+Start a new chat inside the Intelligence Layer Project and send:
 
-Use the GitHub app if available in the account. Otherwise provide the repository URL or upload relevant files and ask the assistant to state exactly what it can access.
+> Apply the Intelligence Layer workflow. First inspect the repository and relevant files. Formalize my requirements, constraints, assumptions, non-goals, and acceptance criteria. Map every implementation step to requirement IDs. Make the smallest safe change on a feature branch, run the available tests, inspect the final diff, and report evidence and remaining risks. Never claim that a tool was called, a test passed, or a deployment happened unless you have direct evidence.
 
-## Limits
-- Project instructions are persistent context, not an executable plugin.
-- The assistant can still make mistakes; this process reduces risk but does not guarantee correctness.
-- ChatGPT Free file-upload and model/tool limits still apply.
-- No OpenAI API key is needed.
-- Never paste secrets or upload .env/credential files.
+For future substantial tasks, you can simply say: **Apply the Intelligence Layer workflow.**
 
-## Optional remote MCP mode
+## What this mode can and cannot do
 
-The repository also contains a remote MCP server for compatible clients. Cloudflare Workers Free currently includes 100,000 requests/day and 10 ms CPU time per request, subject to plan limits. The MCP tools make no paid model calls by default. Deploying the endpoint does not unlock custom MCP connections in a personal ChatGPT Free account.
+- Project instructions and the playbook give ChatGPT persistent workflow guidance and project context.
+- They do not add new executable tools, force a tool call, or change the underlying model.
+- Use the GitHub app/connection when available in the current ChatGPT account. Otherwise, provide the repository URL or upload the relevant files and ask the assistant to state exactly what it inspected.
+- The Project does not automatically invoke this repository's remote MCP server.
+
+## Remote MCP availability
+
+The remote MCP server remains available to other compatible MCP clients at:
+
+- MCP endpoint: `https://intelligence-layer-mcp.miojoplays.workers.dev/mcp`
+- Health check: `https://intelligence-layer-mcp.miojoplays.workers.dev/health`
+
+The endpoint uses a private single-owner bearer token. It does not implement OAuth 2.1, per-user identities, or multi-user authorization. Do not paste `MCP_ACCESS_TOKEN` into Project instructions, chats, repository files, screenshots, or third-party web inspectors.
+
+Current OpenAI availability notes (checked 2026-12-07):
+
+- Custom MCP connections in ChatGPT are available to Business and Enterprise/Edu workspaces on ChatGPT web.
+- ChatGPT's Help Center says custom MCP connections are not available in the mobile app.
+- Pro has limited read/fetch-only custom MCP support; this does not apply to a personal Free account.
+- Therefore, do not promise direct MCP integration with a personal ChatGPT Free account or through the Android app.
+
+When a suitable trusted MCP client becomes available, configure the endpoint and bearer token only in that client's secure connection settings. Prefer OAuth before any multi-user distribution; the current server is single-owner.
+
+## Safety and limits
+
+- Never paste secrets, API keys, access tokens, passwords, or `.env` files into ChatGPT.
+- Do not store secrets or sensitive personal/customer data in technical lessons.
+- The workflow pack reduces omissions but cannot guarantee correctness.
+- Free plan project-file and model/tool usage limits still apply.
+- No OpenAI API key, paid model API, or external model is required for Free Mode.
+
+## Official references
+
+- [Projects in ChatGPT](https://help.openai.com/en/articles/10169521-projects-in-chatgpt)
+- [Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
