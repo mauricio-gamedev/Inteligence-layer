@@ -14,12 +14,13 @@ The current preflight uses GitHub's classic branch-protection API. Repository Ru
 
 Require:
 - Pull requests before merging (direct pushes blocked).
-- At least one required status check from the repository CI workflow.
+- The specific required status check named `quality`, produced by the repository CI workflow.
 - Rules enforced for administrators.
 - Force pushes blocked.
 - Branch deletion blocked.
+- No users, teams, or apps listed as pull-request bypass actors.
 
-The deployment preflight queries the classic branch-protection API and fails closed unless pull requests, at least one required status check, administrator enforcement, disabled force pushes, and disabled branch deletion are confirmed. If the token cannot read the settings, deployment is blocked rather than assumed safe.
+The deployment preflight queries the classic branch-protection API and fails closed unless pull requests, the exact `quality` CI check, empty user/team/app pull-request bypass lists, administrator enforcement, disabled force pushes, and disabled branch deletion are confirmed. If the token cannot read the settings, deployment is blocked rather than assumed safe.
 
 For a solo-maintained repository, a required PR does not require an approval from a second person. Do not configure an impossible reviewer count unless another eligible reviewer is available.
 
