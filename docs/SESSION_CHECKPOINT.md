@@ -3,21 +3,23 @@
 Date: 2026-12-07 (Manaus, UTC-04)
 Project: Intelligence Layer
 Repository: mauricio-gamedev/Inteligence-layer
-Current main baseline: `ab84152e1a71741deb28d7872f5ab0f61bdab216`
+Current main baseline before Phase 3B: `dc61a4bd066a09d9d8a2beb0b1b9da6a7fa32dff`
 Version: `0.1.0`
 
 ## Current repository state
 
 - `main` is protected.
-- PRs #7, #8, #9, #10, and #11 are merged.
-- Main CI run #249 / `47961718571`: success on `af69bfa2eeb904c6e2dfc6d16925d438ef95b082`.
-- Phase 3A implementation is merged in PR #11. The `main` branch now contains eight MCP tools; the currently deployed Worker still exposes seven until production run #13 completes.
+- PRs #7 through #12 are merged.
+- Main CI run #251 / `47961993469`: success on `dc61a4bd066a09d9d8a2beb0b1b9da6a7fa32dff`.
+- Phase 3A is merged in PR #11 and deployed successfully in production run #13. Production and `main` both expose eight MCP tools.
+- Phase 3B is being implemented on `feat/phase-3b-runtime-diagnostics`; its diagnostics and deployment verification are covered by unit and local/remote smoke tests.
 
 ## Current production state
 
 - Cloudflare Worker: `intelligence-layer-mcp`
 - MCP endpoint: `https://intelligence-layer-mcp.miojoplays.workers.dev/mcp`
-- Health endpoint: `https://intelligence-layer-mcp.miojoplays.workers.dev/health`
+- Liveness endpoint: `https://intelligence-layer-mcp.miojoplays.workers.dev/health`
+- Readiness endpoint (Phase 3B release target): `https://intelligence-layer-mcp.miojoplays.workers.dev/ready`
 - Cloudflare D1 binding: `DB`, database `intelligence-layer-db`
 - Private bearer-token authentication is configured through Worker secrets.
 - The Worker is a private, single-owner MCP service. OAuth 2.1, per-user identities/scopes, multi-tenant access, and built-in rate limiting are not implemented.
@@ -30,14 +32,16 @@ Version: `0.1.0`
 - The authenticated remote smoke test passed: HTTPS health, D1 availability, unauthenticated HTTP 401, authenticated initialize, all seven tools discovered, six tool calls, and persistent D1 search.
 - Temporary `.secrets.deploy` and `wrangler.deploy.jsonc` files were removed by the workflow.
 - The deployed source corresponds to Phase 2 governance at commit `99462c62b97d5a08a76e798dd2271c6de22713f2`.
-- Production workflow run #13 / `47961718491`, triggered from merged PR #11 at commit `af69bfa2eeb904c6e2dfc6d16925d438ef95b082`, passed the governance preflight. Its deploy job is waiting at the required `production` environment approval gate.
-- No remote D1 migration or Worker deployment has run in workflow #13 yet. Once released, its remote smoke test is configured to discover all eight tools and exercise temporary exact-ID deletion with cleanup.
+- Production workflow run #13 / `47961718491`, triggered from merged PR #11 at commit `af69bfa2eeb904c6e2dfc6d16925d438ef95b082`, completed successfully after owner approval of the `production` environment gate.
+- Cloudflare deployed Worker version `67f23450-fbec-4753-a572-e5f8f48b4f32`.
+- The authenticated remote smoke test passed: HTTPS health, D1 binding, unauthenticated HTTP 401, authenticated initialize, all eight tools discovered, 11 tool calls, persistent D1 search, and exact-ID deletion followed by verification that the record was absent.
+- Temporary `.secrets.deploy` and `wrangler.deploy.jsonc` files were removed by the workflow.
 - PR #11 and its source changes are merged and passed PR CI #248 / `47961606428` plus main CI #249 / `47961718571`; the new tool is not yet available in production.
 
 ## Delivered foundation
 
 - ChatGPT Free Mode with persistent Project instructions, operating playbook, and setup guide.
-- Production currently serves seven deterministic MCP tools; `main` contains eight after PR #11, adding exact-ID technical-memory deletion.
+- Production serves eight deterministic MCP tools, including exact-ID technical-memory deletion delivered in Phase 3A.
 - Requirement contracts, deterministic requirement-quality analysis, implementation-plan coverage, advanced diff review, changed-path impact classification, and an evidence-based delivery gate.
 - GitHub Actions CI, Wrangler bundle dry-run, and authenticated MCP integration tests.
 
@@ -88,8 +92,8 @@ Version: `0.1.0`
 ### Historical deployment verification
 
 - Production run #6 / `47938937172` deployed Worker version `c4ab37a7-14b3-414f-afb8-82e7355b383a`.
-- Phase 2 run #12 / `47953751437` deployed Worker version `9f284bf1-25d8-4dad-a216-8fe368253a73` and passed the authenticated remote smoke test.
-- Remote verification covered HTTPS health, D1 availability, unauthenticated HTTP 401, authenticated MCP initialize, discovery of all seven deployed tools, remote tool calls, and persistent D1 search.
+- Phase 2 run #12 / `47953751437` deployed Worker version `9f284bf1-25d8-4dad-a216-8fe368253a73` and passed the authenticated remote smoke test with seven tools.
+- Phase 3A run #13 / `47961718491` deployed Worker version `67f23450-fbec-4753-a572-e5f8f48b4f32`; its remote smoke test discovered eight tools and verified exact-ID memory deletion.
 - A remote D1 search failure caused by long `LIKE` patterns was reproduced and corrected with parameterized `instr(lower(column), lower(?))`; the updated remote test passed.
 
 ## ChatGPT integration boundary
@@ -121,9 +125,9 @@ Version: `0.1.0`
 
 ## Next steps
 
-1. Review and approve production workflow run #12 in the GitHub `production` environment. The current GitHub integration cannot submit that approval; do not remove or bypass the gate.
-2. After approval, verify that remote D1 migrations, Worker deployment, and the authenticated remote smoke test all complete successfully.
-3. Begin Phase 3 from `docs/PHASE_3_ROADMAP.md`, preserving the single-owner/free-first constraints.
+1. Complete review and CI for the Phase 3B runtime-diagnostics pull request.
+2. After merge, approve the resulting production deployment once at the protected `production` environment gate, then verify the remote `/health`, `/ready`, and authenticated MCP smoke tests.
+3. Continue with Phase 3C rate-limit and D1 recovery design without introducing paid services or weakening the single-owner security boundary.
 
 ## Delivery guardrails
 
