@@ -6,8 +6,8 @@ const endpoint = process.env.MCP_REMOTE_URL;
 const token = process.env.MCP_ACCESS_TOKEN;
 const tokenPattern = /^[A-Za-z0-9_-]{32,256}$/;
 const expectedTools = [
-  "assess_project_readiness",
   "analyze_requirement_quality",
+  "assess_project_readiness",
   "audit_implementation_plan",
   "create_project_contract",
   "delete_technical_lesson",
