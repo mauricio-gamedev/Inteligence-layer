@@ -238,6 +238,7 @@ async function run() {
   const previousTools = await withTimeout(previousClient.listTools(), "previous-token tools/list");
   assert.deepEqual(previousTools.tools.map((tool) => tool.name).sort(), names);
   assert.deepEqual(names, [
+    "assess_project_readiness",
     "analyze_requirement_quality",
     "audit_implementation_plan",
     "create_project_contract",
@@ -270,6 +271,28 @@ async function run() {
   const contractResult = parseToolJson(contractCall, "create_project_contract");
   assert.equal(contractResult.readiness, "READY_FOR_PLAN");
 
+  const assessmentCall = await withTimeout(client.callTool({
+    name: "assess_project_readiness",
+    arguments: {
+      contract: {
+        projectName: "Unified readiness smoke test",
+        goal: "Expose one combined assessment tool without changing the existing MCP tools.",
+        requirements: [
+          { id: "REQ-ASSESS-1", statement: "The authenticated assessment returns a mapped implementation-plan audit.", priority: "must" },
+        ],
+        acceptanceCriteria: [
+          { id: "AC-ASSESS-1", description: "The response contains the plan status READY_FOR_IMPLEMENTATION for the mapped requirement.", required: true, coversRequirementIds: ["REQ-ASSESS-1"] },
+        ],
+      },
+      planSteps: [
+        { id: "STEP-ASSESS-1", description: "Register and exercise the combined assessment tool through MCP.", coversRequirementIds: ["REQ-ASSESS-1"] },
+      ],
+    },
+  }), "assess_project_readiness tool/call");
+  const assessmentResult = parseToolJson(assessmentCall, "assess_project_readiness");
+  assert.equal(assessmentResult.status, "READY_FOR_IMPLEMENTATION");
+  assert.equal(assessmentResult.planAudit.status, "READY_FOR_IMPLEMENTATION");
+  assert.equal(assessmentResult.requirementQuality.readiness, "NO_HEURISTIC_ISSUES");
 
   const qualityCall = await withTimeout(client.callTool({
     name: "analyze_requirement_quality",
@@ -421,7 +444,7 @@ async function run() {
   assert.equal(afterDeleteResult.storageAvailable, true);
   assert.equal(afterDeleteResult.lessons.some((lesson) => lesson.id === safeLessonResult.record.id), false);
 
-  console.log("MCP integration passed: auth gate, origin/CORS checks, token rotation, local D1 persistence, initialize, 8 tools discovered, 12 tool invocations, requirement quality analysis, advanced review, delivery gate, memory secret filter, and exact-ID deletion.");
+  console.log("MCP integration passed: auth gate, origin/CORS checks, token rotation, local D1 persistence, initialize, 9 tools discovered, 13 tool invocations, requirement quality analysis, advanced review, delivery gate, memory secret filter, and exact-ID deletion.");
 }
 
 async function cleanup() {
