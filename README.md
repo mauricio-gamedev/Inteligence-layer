@@ -19,6 +19,7 @@ A stateless MCP server exposes deterministic engineering tools to compatible MCP
 | Tool | Purpose |
 |---|---|
 | create_project_contract | Normalize requirements, constraints, assumptions, non-goals, and acceptance criteria. |
+| delete_technical_lesson | Delete one stored technical lesson by its exact record UUID without returning its content. |
 | analyze_requirement_quality | Flag vague wording, non-verifiable criteria, unmapped requirements, invalid links, and likely duplicates or contradictions. |
 | audit_implementation_plan | Detect uncovered requirements and invalid plan references. |
 | review_implementation_change | Scan added diff lines, flag advanced injection/trust-boundary risks with line locations and verification guidance, classify change-impact areas, and produce a review checklist. |
