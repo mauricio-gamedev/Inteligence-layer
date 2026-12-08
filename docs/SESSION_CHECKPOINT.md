@@ -1,10 +1,18 @@
 # Session Checkpoint
 
-Date: 2026-12-08
+Date: 2026-12-07 (Manaus, UTC-04)
 Project: Intelligence Layer
 Repository: mauricio-gamedev/Inteligence-layer
-Current main baseline: `1332b2f5d2723e0732449a3b4853a3f046dbe66e`
+Current main baseline: `b5fa494c509d773c49cd509e10e565d635a39787`
 Version: `0.1.0`
+
+## Current repository state
+
+- `main` is protected.
+- PRs #7, #8, and #9 are merged.
+- No open pull requests were present at this checkpoint.
+- Main CI run #230 / `47954705034`: success on `b5fa494c509d773c49cd509e10e565d635a39787`.
+- The latest merged change, PR #9, updates documentation only; it does not change Worker runtime code.
 
 ## Current production state
 
@@ -14,14 +22,23 @@ Version: `0.1.0`
 - Cloudflare D1 binding: `DB`, database `intelligence-layer-db`
 - Private bearer-token authentication is configured through Worker secrets.
 - The Worker is a private, single-owner MCP service. OAuth 2.1, per-user identities/scopes, multi-tenant access, and built-in rate limiting are not implemented.
-- Production deployment and remote D1 verification were completed in the earlier release sequence; evidence is recorded below.
+
+### Latest production release attempt
+
+- Production workflow run #12 / `47953751437` was triggered from commit `99462c62b97d5a08a76e798dd2271c6de22713f2`, after PR #8 merged.
+- The governance preflight completed successfully. It confirmed that `main` branch protection and the `production` environment required-reviewer rule are readable and configured.
+- The `Deploy production Worker` job remains waiting at the GitHub `production` environment approval gate.
+- GitHub's current connected integration can inspect the run and jobs but does not expose the pending-deployment approval operation. Do not bypass or remove the environment gate. Resume by reviewing and approving run #12 in GitHub Actions.
+- No Cloudflare Worker deployment, remote D1 migration, or secret update has run in workflow #12.
+- PR #9 changed only `docs/SESSION_CHECKPOINT.md`, so the runtime code in the pending deployment is the same Worker source now present on `main`; the commit differs only by the documentation checkpoint.
+- The last confirmed deployed Worker version is `c4ab37a7-14b3-414f-afb8-82e7355b383a` from successful deployment run #6. Do not treat Phase 2 governance as deployed until run #12 completes.
 
 ## Delivered foundation
 
 - ChatGPT Free Mode with persistent Project instructions, operating playbook, and setup guide.
 - Remote MCP Worker with seven deterministic tools and optional technical memory.
 - Requirement contracts, deterministic requirement-quality analysis, implementation-plan coverage, advanced diff review, changed-path impact classification, and an evidence-based delivery gate.
-- GitHub Actions CI, Wrangler bundle dry-run, and authenticated end-to-end MCP integration tests.
+- GitHub Actions CI, Wrangler bundle dry-run, and authenticated MCP integration tests.
 
 ## Requirement-quality expansion
 
@@ -34,12 +51,12 @@ Version: `0.1.0`
 ## Advanced code-review expansion
 
 - Centralized added-diff-line extraction in `src/diff-utils.js`.
-- Added `src/advanced-review.js` and integrated it into the existing `review_implementation_change` tool; the MCP tool count remains seven.
+- Added `src/advanced-review.js` and integrated it into `review_implementation_change`.
 - Added heuristic signals for dynamically constructed SQL, shell command construction, DOM HTML sinks, request-controlled outbound URLs, request-controlled file paths, redirects, and weak randomness in secret contexts.
 - Findings include added-line locations, severity, remediation guidance, and targeted verification scenarios.
 - The rules are line-based source/sink heuristics. They do not build an AST, perform interprocedural taint analysis, prove exploitability/authorization, inspect dependency CVEs, or replace full source review and tests.
 
-## Security and deployment-readiness expansion
+## Security and deployment-readiness foundation
 
 ### Worker authentication and request boundary
 
@@ -58,92 +75,57 @@ Version: `0.1.0`
 - `MCP_ALLOWED_HOSTNAMES` is an optional comma-separated exact hostname allowlist for custom MCP endpoint hosts (no scheme or port).
 - The Worker enforces exact Origin values and restricted CORS methods/headers. The Cloudflare MCP SDK independently validates Origin hostnames and endpoint Hostnames to protect against DNS-rebinding behavior.
 - The SDK receives allowed Origin hostnames derived from the exact origin list and optional allowed endpoint hostnames; SDK CORS response handling is disabled so the Worker wrapper owns exact CORS response headers.
-- Integration verifies missing/wrong token rejection, unlisted origin rejection, unapproved CORS headers, allowed preflight, a live authenticated MCP call carrying an allowed Origin, and an explicitly allowed local endpoint hostname.
 
 ### D1 technical memory
 
 - Added `migrations/0001_technical_lessons.sql` with category/length/JSON checks and indexes.
 - Added D1 binding `DB` in `wrangler.jsonc`, with an all-zero database ID placeholder intended only for local development and replacement in a generated deployment config.
 - Added `db:migrate:local` and `db:migrate:remote` npm scripts; remote migration requires a real database ID and Cloudflare credentials.
-- The MCP integration test applies the migration to Wrangler's local D1, saves a unique safe lesson, searches for it, and confirms the exact record ID is returned. Sensitive/credential-like lesson content remains blocked.
-- Memory safety is still best effort. No sensitive personal data, secrets, or customer content should be stored. Retention and deletion policy remain future work.
+- The MCP integration test applies the migration to Wrangler's local D1, saves a unique safe lesson, searches for it, and confirms the exact record ID is returned.
+- Sensitive/credential-like lesson content is blocked by a best-effort filter; this is not a guarantee that arbitrary personal or secret data is identified.
 
-### Production Worker deployment and remote D1 verification
+### Historical deployment verification
 
-- Cloudflare Worker: `intelligence-layer-mcp`; MCP and health endpoints are listed in Current production state above.
-- D1 binding `DB` is connected to the remote database `intelligence-layer-db`.
-- Private bearer-token authentication is configured through Worker secrets.
-- PR #1–#6 delivered the Worker foundation, security boundary, D1 memory, deployment workflow, remote verification, diagnostics, and search correction.
-- Main CI run #185 / `47938936947`: success.
-- Main CI run #225 after merging PR #7 / `47953341003`: success on `1332b2f5d2723e0732449a3b4853a3f046dbe66e`.
-- Main CI run #228 after merging PR #8 / `47953751412`: success on `99462c62b97d5a08a76e798dd2271c6de22713f2`.
-- Production deploy #6 / `47938937172`: success.
-- Deployed Worker version: `c4ab37a7-14b3-414f-afb8-82e7355b383a`.
-- Remote smoke test passed: HTTPS health, D1 availability, unauthenticated HTTP 401, authenticated MCP initialize, discovery of all seven tools, six remote tool calls, and persistent D1 search.
+- The last completed production deployment was run #6 / `47938937172`.
+- The previous remote smoke test passed: HTTPS health, D1 availability, unauthenticated HTTP 401, authenticated MCP initialize, discovery of all seven tools, remote tool calls, and persistent D1 search.
 - A remote D1 search failure caused by long `LIKE` patterns was reproduced and corrected with parameterized `instr(lower(column), lower(?))`; the updated remote test passed.
-- The current Phase 2 release-governance changes are proposed separately in PR #8. They have not been merged and have not triggered an additional production deployment.
+- Run #6 predates Phase 2 release governance. Run #12 is the first release attempt subject to the new gate and is still awaiting environment approval.
 
-## Historical implementation validation — run #152
-
-GitHub Actions run **#152 / 47923530573**: **success** on commit `6d645615b3f628602c86f7e5caf40314fd5b5a88`.
-
-- Node.js 22 dependency installation and all source syntax checks succeeded.
-- **37 unit tests passed; 0 failed.**
-- Wrangler Worker bundle dry-run succeeded; no deployment was performed.
-- Local D1 migrations applied successfully.
-- Authenticated MCP integration succeeded using the official Streamable HTTP client.
-- Missing/wrong tokens were rejected; token rotation overlap was verified.
-- Unlisted Origin and preflight headers were rejected; allowed preflight and live authenticated MCP call with the allowed Origin succeeded.
-- Explicit local endpoint hostname allowlist succeeded; PUT was rejected with HTTP 405; oversized declared body was rejected with HTTP 413.
-- MCP initialize succeeded; all **seven tools** were discovered and **eight tool invocations** passed.
-- Requirement-quality checks, advanced SQL/SSRF/DOM XSS findings, delivery verification, technical-memory secret filtering, and D1 insert/search read-back passed.
-
-Earlier validation caught and corrected:
-- An unsupported `--yes` flag on Wrangler's `d1 migrations apply`; removed and revalidated.
-- Cloudflare MCP SDK Origin/Host validation in addition to the Worker's exact Origin/CORS checks; configured explicit `allowedOriginHostnames` and optional `allowedHostnames` without disabling the SDK's validation.
-
-## ChatGPT integration boundary (verified 2026-12-07)
+## ChatGPT integration boundary
 
 - ChatGPT Projects are available on Free and in the Android app. Free Projects support up to five uploaded files.
-- Custom MCP connections in ChatGPT are documented for Business and Enterprise/Edu workspaces on web; the Help Center says custom MCP connections are not available in the mobile app.
-- Pro has limited read/fetch-only MCP support. A personal Free account cannot directly connect this custom MCP server.
-- **ChatGPT Free Mode** is the Project instructions plus the operating playbook. It is persistent process/context guidance, not an executable plugin and does not itself invoke the remote MCP server.
+- Custom MCP connections in ChatGPT are not available to personal Free accounts in the Android app.
+- ChatGPT Free Mode is the Project instructions plus the operating playbook. It is persistent process/context guidance, not an executable plugin and does not itself invoke the remote MCP server.
 - Never paste the MCP bearer token into Project instructions, chat messages, repository files, screenshots, or third-party browser inspectors.
 - Setup guide: `docs/FREE_MODE_SETUP.md`.
 
-## Current limits and not-yet-implemented capabilities
-
-- OAuth 2.1, PKCE, per-user identity/authorization, multi-tenant access, and multi-user distribution are not implemented.
-- Built-in rate limiting, automated abuse detection, backup/restore, retention/deletion workflows, and disaster-recovery validation are not implemented.
-- Technical-memory credential filtering is best effort. Do not store credentials, sensitive personal information, customer data, or private project content.
-- Requirement analysis and code review use deterministic heuristics; they are not semantic proof, full taint analysis, or a replacement for source review and tests.
-- The remote endpoint remains a private, single-owner bearer-token service.
-- No paid external model API calls are used by the current tool set.
-
 ## Production Release Governance — Phase 2
 
-- PR #8: https://github.com/mauricio-gamedev/Inteligence-layer/pull/8. Merged by squash into `main` as commit `99462c62b97d5a08a76e798dd2271c6de22713f2`.
-- Implementation branch: `feat/production-release-governance`.
+- PR #8: https://github.com/mauricio-gamedev/Inteligence-layer/pull/8. Merged by squash into `main` as `99462c62b97d5a08a76e798dd2271c6de22713f2`.
 - Adds a fail-closed deployment preflight for classic `main` branch protection and the exact `production` environment reviewer rule.
 - Uses `GOVERNANCE_READ_TOKEN` with repository Administration read-only permission for branch-protection lookup.
-- Requires pull requests, the exact `quality` CI check, empty user/team/app pull-request bypass lists, administrator enforcement, disabled force pushes, and disabled branch deletion.
+- Requires pull requests, the exact `quality` CI check, empty PR bypass actors, admin enforcement, force pushes disabled, and branch deletion disabled.
 - The deploy job depends on successful preflight and the GitHub `production` environment approval gate.
-- Added `docs/PRODUCTION_RELEASE_GOVERNANCE.md` and structural YAML-based tests in `tests/release-governance.test.js`.
+- Added `docs/PRODUCTION_RELEASE_GOVERNANCE.md` and structural YAML tests in `tests/release-governance.test.js`.
 - PR CI run #227 and push CI run #226 passed on the final merge-resolution commit `0fce1cc1e6d38692c63b48d5a6a17ddcc78f1ba2`.
-- Owner-reported setup: classic `main` protection was configured, the `production` environment was created with a required reviewer, and `GOVERNANCE_READ_TOKEN` was saved as a repository Actions secret. The post-merge production preflight confirmed that branch protection and the production required-reviewer rule are readable and valid.
-- Production deploy workflow run #12 / `47953751437`: governance preflight passed; deploy job is waiting at the `production` environment approval gate. No Cloudflare deployment, remote D1 migration, or Worker update has run.
-- PR #7 and PR #8 are merged. The production deployment remains pending separate explicit authorization.
+- The post-merge preflight in run #12 confirmed that branch protection and the production required-reviewer rule are configured and readable.
 
-## Current pull requests and next steps
+## Merged pull requests and CI evidence
 
-- PR #7: ChatGPT Free Android integration documentation. Merged by squash into `main` as commit `1332b2f5d2723e0732449a3b4853a3f046dbe66e`; main CI run #225 passed.
-- PR #8: Production Release Governance (Phase 2). Merged by squash as `99462c62b97d5a08a76e798dd2271c6de22713f2`.
-- The first production deployment through the new gate is waiting for the `production` environment approval. It must not be approved until the owner explicitly authorizes that deployment.
-- The pending production workflow must be reviewed and explicitly approved in the `production` environment before any Cloudflare migration or deployment step can proceed.
+- PR #7: ChatGPT Free Android integration documentation. Merged as `1332b2f5d2723e0732449a3b4853a3f046dbe66e`; main CI run #225 passed.
+- PR #8: Production Release Governance. Merged as `99462c62b97d5a08a76e798dd2271c6de22713f2`; main CI run #228 passed.
+- PR #9: Post-merge release checkpoint documentation. Merged as `b5fa494c509d773c49cd509e10e565d635a39787`; PR CI run #229 and main CI run #230 passed.
+
+## Next steps
+
+1. Review and approve production workflow run #12 in the GitHub `production` environment. The current GitHub integration cannot submit that approval; do not remove or bypass the gate.
+2. After approval, verify that remote D1 migrations, Worker deployment, and the authenticated remote smoke test all complete successfully.
+3. Begin Phase 3 from `docs/PHASE_3_ROADMAP.md`, preserving the single-owner/free-first constraints.
 
 ## Delivery guardrails
 
-- Keep substantive changes on feature branches.
+- Keep substantive changes on feature branches; do not push directly to `main`.
 - Run CI and review the full diff before proposing a merge.
-- PR #7 and PR #8 have been merged; final main CI passed in run #228.
-- Do not approve a production environment deployment or modify Cloudflare production resources without explicit owner authorization.
+- Do not report a deployment as successful until the production workflow and remote smoke test both pass.
+- Never commit secrets or persist sensitive personal data in technical lessons.
+- Do not introduce paid model calls, broaden access, or weaken the release gate without explicit owner authorization.
