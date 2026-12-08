@@ -1,7 +1,7 @@
 # Phase 3 Roadmap — Memory Lifecycle and Operational Resilience
 
-Status: Phase 2 deployed successfully; Phase 3A implementation is merged in PR #11 and passed CI. Its production deployment is waiting at the GitHub `production` environment approval gate in run #13.
-Production baseline: Cloudflare Worker version `9f284bf1-25d8-4dad-a216-8fe368253a73` passed deployment run #12. Production currently exposes seven tools; `main` contains the eighth tool until run #13 is approved and passes its remote smoke test.
+Status: Phase 2 and Phase 3A are deployed successfully. Phase 3A was merged in PR #11, passed CI, and passed the authenticated remote smoke test in production run #13.
+Production baseline: Cloudflare Worker version `67f23450-fbec-4753-a572-e5f8f48b4f32` passed deployment run #13 and exposes eight MCP tools. Phase 3B runtime diagnostics are now being implemented on `feat/phase-3b-runtime-diagnostics`.
 
 ## Goal
 
@@ -11,7 +11,7 @@ Phase 3 is deliberately incremental. It prioritizes the existing D1 technical-me
 
 ## Phase 3A — Technical-memory lifecycle
 
-Status: merged in PR #11; PR CI #248 and main CI #249 passed. Production deployment remains pending run #13.
+Status: merged in PR #11; PR CI #248 and main CI #249 passed; production run #13 deployed Worker version `67f23450-fbec-4753-a572-e5f8f48b4f32` and verified all eight tools plus exact-ID deletion remotely.
 
 ### Scope
 
@@ -36,17 +36,18 @@ Status: merged in PR #11; PR CI #248 and main CI #249 passed. Production deploym
 
 ### Scope
 
-- Separate liveness from readiness where useful.
-- Report non-secret configuration/availability state only; never expose token values, D1 identifiers, or request content.
-- Make health checks distinguish an unconfigured service from a service that is configured but failing.
-- Extend deployment smoke tests to check the exact expected health and MCP behavior.
+- Keep `/health` as a lightweight liveness endpoint that returns HTTP 200 while the Worker is running, independent of optional runtime dependencies.
+- Add `/ready` as a fail-closed readiness endpoint: require a valid authentication configuration, a D1 binding, and a successful `SELECT 1 AS ok` round-trip.
+- Return HTTP 503 with non-secret boolean checks when the service is not ready; do not include exception text, token values, D1 identifiers, or request content.
+- Extend unit tests plus authenticated local and remote deployment smoke tests to verify both endpoints.
 
 ### Acceptance criteria
 
-- Public diagnostics disclose no credentials or personal data.
-- Missing authentication configuration cannot be reported as ready.
-- D1 availability is distinguished from actual remote database query success.
-- Tests cover healthy, missing-secret, and missing-binding cases.
+- Public diagnostics disclose no credentials, identifiers, exception details, or personal data.
+- `/health` remains a liveness check and does not imply dependency readiness.
+- `/ready` cannot return HTTP 200 when authentication is missing or invalid.
+- D1 binding availability is distinguished from a failed D1 query.
+- Unit tests cover healthy, missing-secret, missing-binding, and query-failure cases; local and remote smoke tests require a successful readiness result.
 
 ## Phase 3C — Abuse controls and recovery design
 
@@ -68,8 +69,8 @@ Status: merged in PR #11; PR CI #248 and main CI #249 passed. Production deploym
 ## Execution order
 
 1. Phase 2 production release completed and remote smoke test passed in run #12.
-2. Phase 3A implementation is merged and CI is green; approve run #13 through the protected production gate, then verify the remote eight-tool smoke test.
-3. Complete Phase 3B health/diagnostic tests.
+2. Phase 3A implementation was merged and CI passed; production run #13 was approved and its remote eight-tool smoke test passed.
+3. Complete and deploy Phase 3B runtime diagnostics after CI and the protected production approval gate pass.
 4. Research provider limits and choose a safe Phase 3C rate-limit/recovery design before changing production resources.
 
 ## Non-goals
