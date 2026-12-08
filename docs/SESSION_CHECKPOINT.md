@@ -9,10 +9,9 @@ Version: `0.1.0`
 ## Current repository state
 
 - `main` is protected.
-- PRs #7, #8, #9, and #10 are merged.
-- Main CI run #232 / `47960821869`: success on `ab84152e1a71741deb28d7872f5ab0f61bdab216`.
-- Phase 3A implementation is in progress on feature branch `feat/technical-memory-delete`; its proposed code exposes eight tools, while the currently deployed Worker still exposes seven until the change is merged and deployed.
-- The Phase 3A branch has not yet been merged or deployed.
+- PRs #7, #8, #9, #10, and #11 are merged.
+- Main CI run #249 / `47961718571`: success on `af69bfa2eeb904c6e2dfc6d16925d438ef95b082`.
+- Phase 3A implementation is merged in PR #11. The `main` branch now contains eight MCP tools; the currently deployed Worker still exposes seven until production run #13 completes.
 
 ## Current production state
 
@@ -30,12 +29,15 @@ Version: `0.1.0`
 - Worker deployment succeeded. Cloudflare reported version ID `9f284bf1-25d8-4dad-a216-8fe368253a73` for `intelligence-layer-mcp`.
 - The authenticated remote smoke test passed: HTTPS health, D1 availability, unauthenticated HTTP 401, authenticated initialize, all seven tools discovered, six tool calls, and persistent D1 search.
 - Temporary `.secrets.deploy` and `wrangler.deploy.jsonc` files were removed by the workflow.
-- The deployed source corresponds to Phase 2 governance at commit `99462c62b97d5a08a76e798dd2271c6de22713f2`. PR #10 and the Phase 3A branch are documentation/code changes made after that deployment; they are not yet deployed.
+- The deployed source corresponds to Phase 2 governance at commit `99462c62b97d5a08a76e798dd2271c6de22713f2`.
+- Production workflow run #13 / `47961718491`, triggered from merged PR #11 at commit `af69bfa2eeb904c6e2dfc6d16925d438ef95b082`, passed the governance preflight. Its deploy job is waiting at the required `production` environment approval gate.
+- No remote D1 migration or Worker deployment has run in workflow #13 yet. Once released, its remote smoke test is configured to discover all eight tools and exercise temporary exact-ID deletion with cleanup.
+- PR #11 and its source changes are merged and passed PR CI #248 / `47961606428` plus main CI #249 / `47961718571`; the new tool is not yet available in production.
 
 ## Delivered foundation
 
 - ChatGPT Free Mode with persistent Project instructions, operating playbook, and setup guide.
-- Remote MCP Worker with seven deterministic tools and optional D1 technical memory. Phase 3A adds an eighth tool on an unmerged feature branch.
+- Production currently serves seven deterministic MCP tools; `main` contains eight after PR #11, adding exact-ID technical-memory deletion.
 - Requirement contracts, deterministic requirement-quality analysis, implementation-plan coverage, advanced diff review, changed-path impact classification, and an evidence-based delivery gate.
 - GitHub Actions CI, Wrangler bundle dry-run, and authenticated MCP integration tests.
 
@@ -80,7 +82,7 @@ Version: `0.1.0`
 - Added `migrations/0001_technical_lessons.sql` with category/length/JSON checks and indexes.
 - Added D1 binding `DB` in `wrangler.jsonc`, with an all-zero database ID placeholder intended only for local development and replacement in a generated deployment config.
 - Added `db:migrate:local` and `db:migrate:remote` npm scripts; remote migration requires a real database ID and Cloudflare credentials.
-- The MCP integration test applies the migration to Wrangler's local D1, saves a unique safe lesson, searches for it, and confirms the exact record ID is returned. Phase 3A adds an exact-ID delete → search-not-found check; these new checks are awaiting CI.
+- The MCP integration test applies the migration to Wrangler's local D1 and verifies safe save/search/delete/repeated-delete/search-not-found. PR #11 CI passed this coverage (47 unit tests plus the authenticated local MCP/D1 integration).
 - Sensitive/credential-like lesson content is blocked by a best-effort filter; this is not a guarantee that arbitrary personal or secret data is identified.
 
 ### Historical deployment verification
@@ -115,6 +117,7 @@ Version: `0.1.0`
 - PR #8: Production Release Governance. Merged as `99462c62b97d5a08a76e798dd2271c6de22713f2`; main CI run #228 passed.
 - PR #9: Post-merge release checkpoint documentation. Merged as `b5fa494c509d773c49cd509e10e565d635a39787`; PR CI run #229 and main CI run #230 passed.
 - PR #10: Release-status correction and Phase 3 roadmap. Merged as `ab84152e1a71741deb28d7872f5ab0f61bdab216`; PR CI run #231 and main CI run #232 passed.
+- PR #11: Exact-ID single-record technical-memory deletion. Merged as `af69bfa2eeb904c6e2dfc6d16925d438ef95b082`; PR CI run #248 and main CI run #249 passed.
 
 ## Next steps
 
