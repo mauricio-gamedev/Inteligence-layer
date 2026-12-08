@@ -138,9 +138,21 @@ async function run() {
   workerProcess.stderr.on("data", (chunk) => { workerOutput += chunk.toString(); });
 
   const health = await waitForWorker(baseUrl);
+  assert.equal(health.service, "intelligence-layer-mcp");
   assert.equal(health.status, "ok");
-  assert.equal(health.authenticationConfigured, true);
-  assert.equal(health.memoryAvailable, true);
+
+  const readinessResponse = await fetch(baseUrl + "/ready", {
+    cache: "no-store",
+    signal: AbortSignal.timeout(5_000),
+  });
+  assert.equal(readinessResponse.status, 200, "Local readiness must return HTTP 200.");
+  const readiness = await readinessResponse.json();
+  assert.equal(readiness.status, "ready");
+  assert.deepEqual(readiness.checks, {
+    authenticationConfigured: true,
+    memoryBindingAvailable: true,
+    memoryQuerySucceeded: true,
+  });
 
   const unauthorized = await fetch(baseUrl + "/mcp", {
     method: "POST",

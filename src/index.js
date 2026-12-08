@@ -430,9 +430,34 @@ export default {
         service: "intelligence-layer-mcp",
         version: "0.1.0",
         status: "ok",
-        memoryAvailable: Boolean(env.DB),
-        authenticationConfigured: getConfiguredTokens(env) !== null,
       }), origin);
+    }
+
+    if (url.pathname === "/ready" && request.method === "GET") {
+      const authenticationConfigured = getConfiguredTokens(env) !== null;
+      const memoryBindingAvailable = Boolean(env.DB);
+      let memoryQuerySucceeded = false;
+
+      if (memoryBindingAvailable) {
+        try {
+          const result = await env.DB.prepare("SELECT 1 AS ok").first();
+          memoryQuerySucceeded = result?.ok === 1;
+        } catch {
+          memoryQuerySucceeded = false;
+        }
+      }
+
+      const ready = authenticationConfigured && memoryBindingAvailable && memoryQuerySucceeded;
+      return applySecurityHeaders(Response.json({
+        service: "intelligence-layer-mcp",
+        version: "0.1.0",
+        status: ready ? "ready" : "not_ready",
+        checks: {
+          authenticationConfigured,
+          memoryBindingAvailable,
+          memoryQuerySucceeded,
+        },
+      }, { status: ready ? 200 : 503 }), origin);
     }
 
     if (url.pathname !== "/mcp") {

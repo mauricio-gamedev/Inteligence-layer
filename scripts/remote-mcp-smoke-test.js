@@ -64,8 +64,20 @@ async function run() {
   const health = await healthResponse.json();
   assert.equal(health.service, "intelligence-layer-mcp");
   assert.equal(health.status, "ok");
-  assert.equal(health.memoryAvailable, true, "Remote D1 binding must be available.");
-  assert.equal(health.authenticationConfigured, true, "Worker authentication must be configured.");
+
+  const readinessUrl = new URL("/ready", endpointUrl);
+  const readinessResponse = await fetch(readinessUrl, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
+  assert.equal(readinessResponse.status, 200, "Remote readiness must return HTTP 200.");
+  const readiness = await readinessResponse.json();
+  assert.equal(readiness.status, "ready");
+  assert.deepEqual(readiness.checks, {
+    authenticationConfigured: true,
+    memoryBindingAvailable: true,
+    memoryQuerySucceeded: true,
+  });
 
   const unauthenticated = await fetch(endpointUrl, {
     method: "POST",
@@ -86,7 +98,7 @@ async function run() {
     await withTimeout(client.connect(transport), "Remote MCP initialize handshake");
     const discovered = await withTimeout(client.listTools(), "Remote MCP tools/list");
     const names = discovered.tools.map((tool) => tool.name).sort();
-    assert.deepEqual(names, expectedTools, "Remote MCP must expose exactly the seven expected tools.");
+    assert.deepEqual(names, expectedTools, "Remote MCP must expose exactly the eight expected tools.");
 
     async function callTool(name, args) {
       const raw = await withTimeout(client.callTool({ name, arguments: args }), name + " tool/call");
