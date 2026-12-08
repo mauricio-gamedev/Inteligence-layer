@@ -1,7 +1,7 @@
 # Phase 3 Roadmap — Memory Lifecycle and Operational Resilience
 
-Status: Phase 2 and Phase 3A are deployed successfully. Phase 3A was merged in PR #11, passed CI, and passed the authenticated remote smoke test in production run #13.
-Production baseline: Cloudflare Worker version `67f23450-fbec-4753-a572-e5f8f48b4f32` passed deployment run #13 and exposes eight MCP tools. Phase 3B runtime diagnostics are now being implemented on `feat/phase-3b-runtime-diagnostics`.
+Status: Phase 2, Phase 3A, and Phase 3B are deployed successfully. Phase 3A passed the authenticated remote smoke test in production run #13; Phase 3B passed remote readiness and the eight-tool MCP smoke test in production run #14.
+Production baseline: Cloudflare Worker version `235f5fbd-5113-49cb-bf44-e3a12171026f` passed deployment run #14 and exposes eight MCP tools. Phase 3C's free-first recovery/runbook portion is merged in PR #14 and passed CI; production rate limiting remains deferred pending account-level plan/cost verification.
 
 ## Goal
 
@@ -34,6 +34,8 @@ Status: merged in PR #11; PR CI #248 and main CI #249 passed; production run #13
 
 ## Phase 3B — Runtime diagnostics
 
+Status: merged in PR #13, CI passed, and deployed in production run #14; remote `/health`, `/ready`, and authenticated eight-tool smoke tests passed.
+
 ### Scope
 
 - Keep `/health` as a lightweight liveness endpoint that returns HTTP 200 while the Worker is running, independent of optional runtime dependencies.
@@ -51,7 +53,7 @@ Status: merged in PR #11; PR CI #248 and main CI #249 passed; production run #13
 
 ## Phase 3C — Abuse controls and recovery design
 
-Status: recovery procedures and rollback checklist are documented in `docs/PHASE_3C_ABUSE_RECOVERY.md`. CI now includes an isolated local D1 SQL export/import drill using the production migration schema. Rate limiting is deliberately deferred: the Workers binding's Free-plan entitlement/cost must be verified in the actual account, while the Free WAF rule is IP-based and cannot be assumed to cover the current `workers.dev` endpoint. No new production binding or security rule is enabled.
+Status: merged in PR #14 as `b60727b3f062a9ae2c041fd3ddc1e0b45d08efda`. PR CI #272, branch CI #271, and main CI #273 passed, including the 53-test suite, Wrangler dry-run, authenticated MCP/D1 integration, and isolated D1 export/import recovery drill. Recovery procedures and rollback checklist are in `docs/PHASE_3C_ABUSE_RECOVERY.md`. Production rate limiting is deliberately deferred until Workers binding entitlement/cost and endpoint coverage can be verified in the actual account. No new production binding or security rule is enabled.
 
 ### Scope
 
@@ -73,8 +75,8 @@ Status: recovery procedures and rollback checklist are documented in `docs/PHASE
 
 1. Phase 2 production release completed and remote smoke test passed in run #12.
 2. Phase 3A implementation was merged and CI passed; production run #13 was approved and its remote eight-tool smoke test passed.
-3. Complete and deploy Phase 3B runtime diagnostics after CI and the protected production approval gate pass.
-4. Research provider limits and choose a safe Phase 3C rate-limit/recovery design before changing production resources.
+3. Phase 3B runtime diagnostics are deployed and remotely verified in production run #14.
+4. Phase 3C recovery/export and rollback procedures are merged and its local restore drill passed in CI. Before any rate-limit implementation, verify Cloudflare Free entitlement/cost and confirm that the proposed edge control covers the current endpoint.
 
 ## Non-goals
 
