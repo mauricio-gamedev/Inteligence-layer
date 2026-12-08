@@ -6,7 +6,7 @@ Reduce repeated tool orchestration while preserving the existing deterministic c
 
 ## Phase 4A — Unified project readiness assessment
 
-Status: merged into `main` by PR #16 as `3f7d6a0c329a210e8277cfe9694e931833c23a10`. Branch CI #295 and main CI #297 passed. Production workflow run #15 passed its governance preflight and is waiting for the required `production` environment approval. The production Worker and D1 schema remain unchanged until that approval and the remote smoke test complete.
+Status: merged into `main` by PR #16 as `3f7d6a0c329a210e8277cfe9694e931833c23a10`. Branch CI #295 and main CI #297 passed. Production workflow run #15 / `48147860506` completed successfully after environment approval. Cloudflare deployed Worker version `cef9ed55-58fe-4162-b3c3-d90c5d14d280`; the authenticated remote smoke test passed with all nine tools discovered and 12 tool calls. Wrangler reported no pending D1 migrations.
 
 ### Scope
 
@@ -29,6 +29,7 @@ Status: merged into `main` by PR #16 as `3f7d6a0c329a210e8277cfe9694e931833c23a1
 - `READY_FOR_USER_REVIEW` requires a clean contract/quality/plan assessment, an implementation review without high-priority findings, and a passing evidence gate.
 - The tool always states that user approval is required; it never approves a merge or deployment.
 - Unit tests, local MCP integration, remote smoke-test expectations, Wrangler dry-run, and PR CI validate the new tool.
+- Production deployment and remote nine-tool smoke verification are complete.
 
 ## Deferred operational controls
 

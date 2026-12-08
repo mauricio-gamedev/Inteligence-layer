@@ -3,18 +3,19 @@
 Date: 2026-12-08 (Manaus, UTC-04)
 Project: Intelligence Layer
 Repository: mauricio-gamedev/Inteligence-layer
-Current main baseline after Phase 4A PR #16: `3f7d6a0c329a210e8277cfe9694e931833c23a10`
+Current main baseline after Phase 4A PR #16 and checkpoint PR #17: `5471d50123ee8623e793af1214edbd5580a04a7d`
 Version: `0.1.0`
 
 ## Current repository state
 
 - `main` is protected.
-- PRs #7 through #16 are merged.
+- PRs #7 through #17 are merged.
 - Phase 3B main CI run #263 / `47962918712` passed with 53/53 unit tests, Wrangler dry-run, and the authenticated eight-tool local MCP/D1 integration.
 - Phase 3A and 3B are deployed successfully. Phase 3B production run #14 / `47962918679` (attempt 2) deployed Worker version `235f5fbd-5113-49cb-bf44-e3a12171026f`; remote readiness and the eight-tool MCP smoke test passed.
 - Phase 3C was merged in PR #14 as `b60727b3f062a9ae2c041fd3ddc1e0b45d08efda`. PR CI run #272 / `47964269347`, branch CI run #271 / `47964213326`, and main CI run #273 / `47964399043` passed. The 53 unit tests, Worker dry-run, eight-tool MCP/D1 integration, and isolated SQL export/import recovery drill passed.
 - Phase 3C documents rate-limit trade-offs, D1 Time Travel/export recovery, and Worker rollback. No production limiter, D1 migration, backup export, or destructive restore was enabled or run.
-- Phase 4A PR #16 was merged as `3f7d6a0c329a210e8277cfe9694e931833c23a10`. Branch CI #295 / `47972206975` passed all checks; main CI #297 / `48147860446` also passed all checks, including the isolated D1 recovery drill.
+- Phase 4A PR #16 was merged as `3f7d6a0c329a210e8277cfe9694e931833c23a10`. Branch CI #295 / `47972206975` and main CI #297 / `48147860446` passed all checks, including the isolated D1 recovery drill.
+- Checkpoint correction PR #17 was merged as `5471d50123ee8623e793af1214edbd5580a04a7d`; documentation-only, no Worker/D1 changes.
 
 ## Phase 4A — Unified project readiness assessment
 
@@ -46,7 +47,7 @@ Version: `0.1.0`
 - Production workflow run #13 / `47961718491`, triggered from merged PR #11 at commit `af69bfa2eeb904c6e2dfc6d16925d438ef95b082`, completed successfully after owner approval of the `production` environment gate.
 - Production workflow run #14 / `47962918679`, triggered by PR #13 and completed successfully on attempt 2 after owner approval. Cloudflare deployed version `235f5fbd-5113-49cb-bf44-e3a12171026f`; remote smoke verification passed HTTPS health, readiness with successful D1 query, unauthenticated HTTP 401, authenticated MCP initialize, all eight tools, 11 tool calls, persistent D1 search, and exact-ID deletion.
 - Phase 3C PR #14 / `b60727b3f062a9ae2c041fd3ddc1e0b45d08efda` was documentation/tests/CI only. It did not trigger production deployment run #15 or change the deployed Worker/D1 resources.
-- Phase 4A production run #15 / `48147860506` is waiting at the required `production` environment approval after its governance preflight succeeded. The Worker deploy and remote nine-tool smoke verification have not run yet.
+- Phase 4A production run #15 / `48147860506` completed successfully. Governance preflight, production approval, Worker deployment, and remote nine-tool smoke verification all passed; the deployed Worker version is `cef9ed55-58fe-4162-b3c3-d90c5d14d280`.
 - Cloudflare deployed Worker version `67f23450-fbec-4753-a572-e5f8f48b4f32`.
 - The authenticated remote smoke test passed: HTTPS health, D1 binding, unauthenticated HTTP 401, authenticated initialize, all eight tools discovered, 11 tool calls, persistent D1 search, and exact-ID deletion followed by verification that the record was absent.
 - Temporary `.secrets.deploy` and `wrangler.deploy.jsonc` files were removed by the workflow.
