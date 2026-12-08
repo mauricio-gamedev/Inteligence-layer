@@ -24,7 +24,7 @@ Version: `0.1.0`
 - Private bearer-token authentication is configured through Worker secrets.
 - The Worker is a private, single-owner MCP service. OAuth 2.1, per-user identities/scopes, multi-tenant access, and built-in rate limiting are not implemented.
 
-### Latest production deployment
+### Production deployment history
 
 - Production workflow run #12 / `47953751437`: completed successfully after owner approval of the `production` environment gate.
 - The governance preflight passed and the deploy job validated deployment configuration, generated a temporary Wrangler config, completed a Worker bundle dry-run, and applied remote D1 migrations. Wrangler reported `No migrations to apply`; the release did not modify the D1 schema.
@@ -36,7 +36,7 @@ Version: `0.1.0`
 - Cloudflare deployed Worker version `67f23450-fbec-4753-a572-e5f8f48b4f32`.
 - The authenticated remote smoke test passed: HTTPS health, D1 binding, unauthenticated HTTP 401, authenticated initialize, all eight tools discovered, 11 tool calls, persistent D1 search, and exact-ID deletion followed by verification that the record was absent.
 - Temporary `.secrets.deploy` and `wrangler.deploy.jsonc` files were removed by the workflow.
-- PR #11 and its source changes are merged and passed PR CI #248 / `47961606428` plus main CI #249 / `47961718571`; the new tool is not yet available in production.
+- PR #11 and its source changes are merged and passed PR CI #248 / `47961606428` plus main CI #249 / `47961718571`; the new delete tool was deployed and remotely verified in production run #13.
 
 ## Delivered foundation
 
