@@ -3,16 +3,17 @@
 Date: 2026-12-07 (Manaus, UTC-04)
 Project: Intelligence Layer
 Repository: mauricio-gamedev/Inteligence-layer
-Current main baseline before Phase 3C: `258b91de4c0bad517d030dc322869afd8960c583`
+Current main baseline after Phase 3C PR #14: `b60727b3f062a9ae2c041fd3ddc1e0b45d08efda`
 Version: `0.1.0`
 
 ## Current repository state
 
 - `main` is protected.
-- PRs #7 through #13 are merged.
-- Main baseline for Phase 3C: `258b91de4c0bad517d030dc322869afd8960c583`; Phase 3B CI run #263 passed with 53/53 unit tests, Wrangler dry-run, and the authenticated eight-tool local MCP/D1 integration.
+- PRs #7 through #14 are merged.
+- Phase 3B main CI run #263 / `47962918712` passed with 53/53 unit tests, Wrangler dry-run, and the authenticated eight-tool local MCP/D1 integration.
 - Phase 3A and 3B are deployed successfully. Phase 3B production run #14 / `47962918679` (attempt 2) deployed Worker version `235f5fbd-5113-49cb-bf44-e3a12171026f`; remote readiness and the eight-tool MCP smoke test passed.
-- Phase 3C work is on `feat/phase-3c-recovery-and-abuse-design`. It documents rate-limit trade-offs, D1 Time Travel/export recovery, and Worker rollback; CI adds a separate local D1 export/import restore drill.
+- Phase 3C was merged in PR #14 as `b60727b3f062a9ae2c041fd3ddc1e0b45d08efda`. PR CI run #272 / `47964269347`, branch CI run #271 / `47964213326`, and main CI run #273 / `47964399043` passed. The 53 unit tests, Worker dry-run, eight-tool MCP/D1 integration, and isolated SQL export/import recovery drill passed.
+- Phase 3C documents rate-limit trade-offs, D1 Time Travel/export recovery, and Worker rollback. No production limiter, D1 migration, backup export, or destructive restore was enabled or run.
 
 ## Current production state
 
@@ -34,6 +35,7 @@ Version: `0.1.0`
 - The deployed source corresponds to Phase 2 governance at commit `99462c62b97d5a08a76e798dd2271c6de22713f2`.
 - Production workflow run #13 / `47961718491`, triggered from merged PR #11 at commit `af69bfa2eeb904c6e2dfc6d16925d438ef95b082`, completed successfully after owner approval of the `production` environment gate.
 - Production workflow run #14 / `47962918679`, triggered by PR #13 and completed successfully on attempt 2 after owner approval. Cloudflare deployed version `235f5fbd-5113-49cb-bf44-e3a12171026f`; remote smoke verification passed HTTPS health, readiness with successful D1 query, unauthenticated HTTP 401, authenticated MCP initialize, all eight tools, 11 tool calls, persistent D1 search, and exact-ID deletion.
+- Phase 3C PR #14 / `b60727b3f062a9ae2c041fd3ddc1e0b45d08efda` was documentation/tests/CI only. It did not trigger production deployment run #15 or change the deployed Worker/D1 resources.
 - Cloudflare deployed Worker version `67f23450-fbec-4753-a572-e5f8f48b4f32`.
 - The authenticated remote smoke test passed: HTTPS health, D1 binding, unauthenticated HTTP 401, authenticated initialize, all eight tools discovered, 11 tool calls, persistent D1 search, and exact-ID deletion followed by verification that the record was absent.
 - Temporary `.secrets.deploy` and `wrangler.deploy.jsonc` files were removed by the workflow.
@@ -123,11 +125,14 @@ Version: `0.1.0`
 - PR #9: Post-merge release checkpoint documentation. Merged as `b5fa494c509d773c49cd509e10e565d635a39787`; PR CI run #229 and main CI run #230 passed.
 - PR #10: Release-status correction and Phase 3 roadmap. Merged as `ab84152e1a71741deb28d7872f5ab0f61bdab216`; PR CI run #231 and main CI run #232 passed.
 - PR #11: Exact-ID single-record technical-memory deletion. Merged as `af69bfa2eeb904c6e2dfc6d16925d438ef95b082`; PR CI run #248 and main CI run #249 passed.
+- PR #12: Phase 3A production checkpoint/roadmap update. Merged as `dc61a4bd066a09d9d8a2beb0b1b9da6a7fa32dff`; main CI run #251 passed.
+- PR #13: Phase 3B runtime liveness/readiness diagnostics. Merged as `258b91de4c0bad517d030dc322869afd8960c583`; PR and main CI passed, and production run #14 passed remote readiness verification.
+- PR #14: Phase 3C D1 export/import recovery drill and abuse-control/runbook documentation. Merged as `b60727b3f062a9ae2c041fd3ddc1e0b45d08efda`; PR CI run #272, branch CI run #271, and main CI run #273 passed.
 
 ## Next steps
 
-1. Review Phase 3C PR for the local D1 export/import recovery drill, policy documentation, and CI result.
-2. Keep production rate limiting deferred until Cloudflare Free entitlement/cost and endpoint coverage are verified; do not add paid resources by default.
+1. Keep production rate limiting deferred until Cloudflare Free entitlement/cost and endpoint coverage are verified; do not add paid resources by default.
+2. Follow the documented manual SQL export cadence and keep exports encrypted and outside the repository.
 3. Do not run a production Time Travel restore or remote SQL import without explicit owner approval and a verified recovery target.
 
 ## Delivery guardrails
