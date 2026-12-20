@@ -1,5 +1,4 @@
 import { McpServer } from "@modelcontextprotocol/server";
-import { WorkerEntrypoint } from "cloudflare:workers";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import {
@@ -236,54 +235,6 @@ function getMcpHandler(env) {
     handlerCache.set(env, handler);
   }
   return handler;
-}
-
-export class InternalMcp extends WorkerEntrypoint {
-  async fetch(request) {
-    const url = new URL(request.url);
-    const origin = request.headers.get("Origin");
-    const allowedOrigins = getAllowedOrigins(this.env);
-
-    if (origin && !allowedOrigins.includes(origin)) {
-      return jsonError("Origin is not allowed.", 403);
-    }
-    if (url.pathname !== "/mcp") {
-      return jsonError("Not found.", 404, origin);
-    }
-    if (request.method === "OPTIONS") {
-      return handlePreflight(request, origin, allowedOrigins);
-    }
-    if (!CORS_METHODS.includes(request.method)) {
-      return jsonError("Method not allowed.", 405, origin, {
-        Allow: [...CORS_METHODS, "OPTIONS"].join(", "),
-      });
-    }
-
-    const expectedTokens = getConfiguredTokens(this.env);
-    if (!expectedTokens) {
-      return jsonError("MCP endpoint is locked: configure a valid MCP_ACCESS_TOKEN secret.", 503, origin);
-    }
-    const suppliedToken = parseBearerToken(request.headers.get("Authorization") ?? "");
-    if (!(await matchesAnyBearerToken(suppliedToken, expectedTokens))) {
-      return jsonError("Unauthorized.", 401, origin);
-    }
-
-    const contentLengthHeader = request.headers.get("Content-Length");
-    const contentLength = contentLengthHeader === null ? null : Number(contentLengthHeader);
-    const configuredMaxBytes = Number(this.env.MCP_MAX_REQUEST_BYTES ?? 200_000);
-    const maxRequestBytes = Number.isSafeInteger(configuredMaxBytes) && configuredMaxBytes >= 1_024
-      ? configuredMaxBytes
-      : 200_000;
-    if (contentLength !== null && (!Number.isSafeInteger(contentLength) || contentLength < 0)) {
-      return jsonError("Invalid Content-Length header.", 400, origin);
-    }
-    if (contentLength !== null && contentLength > maxRequestBytes) {
-      return jsonError("Request body is too large.", 413, origin);
-    }
-
-    const response = await getMcpHandler(this.env)(request, this.env, this.ctx);
-    return applySecurityHeaders(response, origin);
-  }
 }
 
 function createServer(env) {
