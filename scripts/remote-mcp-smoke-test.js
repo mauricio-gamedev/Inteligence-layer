@@ -170,6 +170,10 @@ async function run() {
       rollbackAvailable: true,
       testsAvailable: true,
       testsPassing: true,
+      projectInstructionsRead: true,
+      protectedPathsChecked: true,
+      changedPaths: ["src/example.js"],
+      protectedPaths: [],
       diffLines: 1,
     });
     assert.equal(productionPolicy.decision, "REQUIRE_APPROVAL");
