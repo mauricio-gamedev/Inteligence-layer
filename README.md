@@ -14,6 +14,9 @@ Use a ChatGPT Project with persistent instructions and the playbook in this repo
 ### Remote MCP Mode
 A stateless MCP server exposes deterministic engineering tools to compatible MCP clients. It is deployed on Cloudflare Workers Free and verified against the remote endpoint. This mode is separate from ChatGPT Free: current custom MCP connections in ChatGPT require Business or Enterprise/Edu on the web, and custom MCP connections are not available in the ChatGPT mobile app. For ChatGPT Free on Android, use the Project-based Free Mode above; do not paste the MCP bearer token into Project instructions or third-party browser inspectors.
 
+### Optional OpenAI Agents Mode
+An opt-in coordinator and specialist-agent runtime is documented in [docs/OPENAI_AGENTS.md](docs/OPENAI_AGENTS.md). It uses the official `@openai/agents` SDK, stays disabled by default, calls the OpenAI API only after explicit configuration, and exposes read-only MCP tools in its first milestone.
+
 ## MCP tools
 
 | Tool | Purpose |
@@ -45,7 +48,7 @@ A stateless MCP server exposes deterministic engineering tools to compatible MCP
 
 Requires Node.js 22+. Read AGENTS.md, then run npm install and npm run check. The full check runs unit tests, a Wrangler dry-run bundle, and an authenticated MCP protocol smoke test using an ephemeral local token. To run the Worker manually, set MCP_ACCESS_TOKEN (at least 32 characters) in .dev.vars before using /mcp. Never commit local secret files. Technical memory uses a versioned D1 schema and a best-effort credential-pattern filter; do not submit secrets or sensitive personal data. See docs/SECURITY_DEPLOYMENT.md before configuring a private deployment.
 
-See docs/ARCHITECTURE.md, docs/PRODUCT_BRIEF.md, docs/REQUIREMENT_QUALITY.md, docs/ADVANCED_CODE_REVIEW.md, docs/SECURITY_DEPLOYMENT.md, docs/TESTING.md, docs/SESSION_CHECKPOINT.md, docs/PHASE_3_ROADMAP.md, docs/PHASE_3C_ABUSE_RECOVERY.md, and docs/PHASE_4_ROADMAP.md.
+See docs/ARCHITECTURE.md, docs/PRODUCT_BRIEF.md, docs/REQUIREMENT_QUALITY.md, docs/ADVANCED_CODE_REVIEW.md, docs/SECURITY_DEPLOYMENT.md, docs/TESTING.md, docs/SESSION_CHECKPOINT.md, docs/PHASE_3_ROADMAP.md, docs/PHASE_3C_ABUSE_RECOVERY.md, and docs/PHASE_4_ROADMAP.md, and docs/OPENAI_AGENTS.md.
 
 ## License
 
