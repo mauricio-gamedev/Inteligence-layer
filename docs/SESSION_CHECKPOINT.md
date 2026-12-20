@@ -165,4 +165,4 @@ Version: `0.1.0`
 - Agent conversations are not persisted. This phase is analysis/planning only and does not yet implement repository auto-correction.
 - Validation is pending CI and Worker dry-run. No API call, production deployment, repository merge, or D1 mutation was performed.
 
-- Transport refinement: the Agents SDK's Streamable HTTP MCP client is routed through the Worker's internal `ctx.exports.InternalMcp` loopback binding with the existing bearer-token validation, avoiding a public self-fetch.
+- Transport refinement: the deployment entrypoint `src/worker.js` exports `InternalMcp` through `ctx.exports`; it forwards internal MCP requests to the Node-testable `src/index.js` handler, preserving normal bearer-token validation and avoiding a public self-fetch.
