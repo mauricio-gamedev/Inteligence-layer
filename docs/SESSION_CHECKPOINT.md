@@ -164,3 +164,5 @@ Version: `0.1.0`
 - The route requires explicit `OPENAI_AGENTS_ENABLED=true`, `OPENAI_API_KEY`, and `OPENAI_AGENT_MODEL`; tracing is disabled unless explicitly enabled. Agent requests are bounded and passed through the existing credential-pattern scanner.
 - Agent conversations are not persisted. This phase is analysis/planning only and does not yet implement repository auto-correction.
 - Validation is pending CI and Worker dry-run. No API call, production deployment, repository merge, or D1 mutation was performed.
+
+- Transport refinement: the Agents SDK's Streamable HTTP MCP client is routed through the Worker's internal `ctx.exports.InternalMcp` loopback binding with the existing bearer-token validation, avoiding a public self-fetch.
