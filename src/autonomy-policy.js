@@ -39,6 +39,22 @@ function requireText(value, name) {
   return value.trim();
 }
 
+function normalizeRepositoryPath(value, name) {
+  const raw = requireText(value, name).replaceAll("\\", "/");
+  if (raw.startsWith("/") || /^[A-Za-z]:/.test(raw)) {
+    throw new Error(name + " must be a repository-relative path.");
+  }
+  const segments = raw.split("/");
+  if (segments.some((segment) => segment === "" || segment === "." || segment === "..")) {
+    throw new Error(name + " must not contain empty, dot, or parent path segments.");
+  }
+  return segments.join("/");
+}
+
+function pathIsProtected(changedPath, protectedPath) {
+  return changedPath === protectedPath || changedPath.startsWith(protectedPath + "/");
+}
+
 function decisionResult({
   decision,
   action,
@@ -99,15 +115,28 @@ export function assessAutonomyAction(input) {
   const rollbackAvailable = input.rollbackAvailable === true;
   const testsAvailable = input.testsAvailable === true;
   const testsPassing = input.testsPassing === true;
-  const touchesProtectedArea = input.touchesProtectedArea === true;
+  const projectInstructionsRead = input.projectInstructionsRead === true;
+  const protectedPathsChecked = input.protectedPathsChecked === true;
   const externalSideEffects = input.externalSideEffects === true;
   const breakingChange = input.breakingChange === true;
   const diffLines = Number.isSafeInteger(input.diffLines) && input.diffLines >= 0
     ? input.diffLines
     : null;
 
+  const changedPaths = Array.isArray(input.changedPaths)
+    ? input.changedPaths.map((path) => normalizeRepositoryPath(path, "changedPaths entry"))
+    : [];
+  const protectedPaths = Array.isArray(input.protectedPaths)
+    ? input.protectedPaths.map((path) => normalizeRepositoryPath(path, "protectedPaths entry"))
+    : [];
+  const protectedMatches = changedPaths.flatMap((changedPath) => (
+    protectedPaths.filter((protectedPath) => pathIsProtected(changedPath, protectedPath))
+      .map((protectedPath) => ({ changedPath, protectedPath }))
+  ));
+
   const requiredChecks = [
-    "Read the repository instructions and project-specific protected-area rules.",
+    "Read AGENTS.md, project instructions, and the current session checkpoint.",
+    "Enumerate every changed repository-relative path and compare it with the project's protected paths and parameter rules.",
     "Inspect the complete diff and affected call sites before accepting a repair.",
     "Keep every automatic write on an isolated feature branch; never write to the protected default branch.",
   ];
@@ -158,7 +187,15 @@ export function assessAutonomyAction(input) {
   const approvalReasons = [];
 
   if (!branchIsolated) blockers.push("No isolated feature branch is confirmed.");
-  if (touchesProtectedArea) approvalReasons.push("The change touches a project-specific protected area.");
+  if (!projectInstructionsRead) blockers.push("Project instructions and AGENTS.md have not been confirmed as read.");
+  if (!protectedPathsChecked) blockers.push("Project-specific protected paths and parameter rules have not been checked.");
+  if (changedPaths.length === 0) blockers.push("No changed repository-relative paths were supplied for scope validation.");
+  if (protectedMatches.length > 0) {
+    approvalReasons.push("The proposed change intersects protected paths: " + protectedMatches.map(
+      (match) => match.changedPath + " (protected by " + match.protectedPath + ")",
+    ).join(", ") + ".");
+  }
+  if (input.touchesProtectedArea === true) approvalReasons.push("The change touches a project-specific protected area.");
   if (externalSideEffects) approvalReasons.push("The change has external side effects.");
   if (breakingChange) approvalReasons.push("The change may be breaking.");
   if (severity === "high" || severity === "critical") approvalReasons.push("The assessed severity is high or critical.");
@@ -210,7 +247,8 @@ export function assessAutonomyAction(input) {
     mayWriteRepository: true,
     reasons: [
       "The action is in the low-risk repair allowlist.",
-      "The change is isolated, reversible, low-uncertainty, bounded, and does not touch protected areas.",
+      "Project instructions were read and every changed path was checked against the project's protected areas.",
+      "The change is isolated, reversible, low-uncertainty, bounded, and has no external side effects.",
       ...(codeChange ? ["Relevant tests are available and reported as passing."] : []),
     ],
     requiredChecks: requiredChecks.concat(
