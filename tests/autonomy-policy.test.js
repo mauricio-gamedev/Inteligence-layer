@@ -12,7 +12,10 @@ function safeBugFix(overrides = {}) {
     rollbackAvailable: true,
     testsAvailable: true,
     testsPassing: true,
-    touchesProtectedArea: false,
+    projectInstructionsRead: true,
+    protectedPathsChecked: true,
+    changedPaths: ["src/example.js"],
+    protectedPaths: [],
     externalSideEffects: false,
     breakingChange: false,
     diffLines: 42,
@@ -44,6 +47,7 @@ test("permits a bounded documentation repair on a reversible feature branch", ()
     action: "documentation_fix",
     testsAvailable: false,
     testsPassing: false,
+    changedPaths: ["docs/README.md"],
     diffLines: 100,
   }));
   assert.equal(result.decision, "AUTO_REPAIR_BRANCH");
@@ -72,10 +76,37 @@ test("blocks automatic mutation when no isolated branch is confirmed", () => {
   assert.equal(result.executionScope, "none");
 });
 
-test("requires approval for protected project areas", () => {
+test("blocks mutation until project instructions and protected paths are inspected", () => {
+  const unread = assessAutonomyAction(safeBugFix({ projectInstructionsRead: false }));
+  assert.equal(unread.decision, "BLOCKED");
+  const unchecked = assessAutonomyAction(safeBugFix({ protectedPathsChecked: false }));
+  assert.equal(unchecked.decision, "BLOCKED");
+});
+
+test("requires approval when a changed path is inside a protected directory", () => {
+  const result = assessAutonomyAction(safeBugFix({
+    changedPaths: ["src/native/engine.js"],
+    protectedPaths: ["src/native"],
+  }));
+  assert.equal(result.decision, "REQUIRE_APPROVAL");
+  assert.equal(result.mayWriteRepository, false);
+  assert.match(result.reasons.join(" "), /src\/native\/engine\.js/);
+});
+
+test("requires approval for protected project areas supplied by project rules", () => {
   const result = assessAutonomyAction(safeBugFix({ touchesProtectedArea: true }));
   assert.equal(result.decision, "REQUIRE_APPROVAL");
   assert.equal(result.mayWriteRepository, false);
+});
+
+test("blocks mutation when changed paths are unknown", () => {
+  const result = assessAutonomyAction(safeBugFix({ changedPaths: [] }));
+  assert.equal(result.decision, "BLOCKED");
+});
+
+test("rejects absolute and parent-traversal paths", () => {
+  assert.throws(() => assessAutonomyAction(safeBugFix({ changedPaths: ["/etc/passwd"] })), /repository-relative/);
+  assert.throws(() => assessAutonomyAction(safeBugFix({ changedPaths: ["src/../secrets"] })), /dot, or parent/);
 });
 
 test("requires approval when a repair has external side effects", () => {
