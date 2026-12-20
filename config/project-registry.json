@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-19",
+  "owner": "mauricio-gamedev",
+  "discovery": "Read-only GitHub repository inventory for the connected owner account; names are not evidence that every project is active or fully inspected.",
+  "defaults": {
+    "unconfiguredProjectMode": "read_only",
+    "automaticWriteDefault": "deny",
+    "requiredAutonomyGate": "assess_autonomy_action",
+    "automaticRepairScope": "isolated_feature_branch_only",
+    "maxAutomaticChangedLines": 200,
+    "neverAutomatic": [
+      "merge",
+      "production_deploy",
+      "delete",
+      "database_migration",
+      "secret_or_permission_change",
+      "security_or_architecture_change",
+      "dependency_or_configuration_change",
+      "native_runtime_or_performance_parameter_change"
+    ]
+  },
+  "projects": [
+    {
+      "repository": "mauricio-gamedev/XenonPerformance",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/OmniCore",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/ProjectAstra",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/overlay01",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/ARMSX2",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/openclaude-android",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/Winlator-fork-a06-low-end",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/Project-ia",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/apks-teste",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/Massalab",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/Webviewfixmod",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/nexus-discord-automation",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/horror-multiplayer-test",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/Renderplus",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/BIRIRI-PAINTS",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/LiveStudio",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/Inteligence-layer",
+      "status": "pilot",
+      "autonomy": "bounded_branch_repairs",
+      "writesEnabled": true,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/Zipdark",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/zombie-survival",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ]
+    },
+    {
+      "repository": "mauricio-gamedev/Prox-ia-local",
+      "status": "discovered_unconfigured",
+      "autonomy": "read_only",
+      "writesEnabled": false,
+      "requiredBeforeWrites": [
+        "Read AGENTS.md and project instructions",
+        "Inspect current checkpoint and default branch",
+        "Identify exact protected paths and parameters",
+        "Confirm rollback and relevant tests"
+      ],
+      "protectedRules": [
+        "Do not change token-generation parameters, streaming behavior, benchmark settings, native engine/runtime, CMake/build flags, or saved performance profile unless the user explicitly requests the exact change."
+      ]
+    }
+  ]
+}

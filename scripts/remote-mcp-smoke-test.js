@@ -7,6 +7,7 @@ const token = process.env.MCP_ACCESS_TOKEN;
 const tokenPattern = /^[A-Za-z0-9_-]{32,256}$/;
 const expectedTools = [
   "analyze_requirement_quality",
+  "assess_autonomy_action",
   "assess_project_readiness",
   "audit_implementation_plan",
   "create_project_contract",
@@ -99,7 +100,7 @@ async function run() {
     await withTimeout(client.connect(transport), "Remote MCP initialize handshake");
     const discovered = await withTimeout(client.listTools(), "Remote MCP tools/list");
     const names = discovered.tools.map((tool) => tool.name).sort();
-    assert.deepEqual(names, expectedTools, "Remote MCP must expose exactly the nine expected tools.");
+    assert.deepEqual(names, expectedTools, "Remote MCP must expose exactly the ten expected tools.");
 
     async function callTool(name, args) {
       const raw = await withTimeout(client.callTool({ name, arguments: args }), name + " tool/call");
@@ -143,6 +144,40 @@ async function run() {
     });
     assert.equal(assessmentResult.status, "READY_FOR_IMPLEMENTATION");
     assert.equal(assessmentResult.planAudit.status, "READY_FOR_IMPLEMENTATION");
+
+    const repairPolicy = await callTool("assess_autonomy_action", {
+      action: "bug_fix",
+      projectName: "Remote autonomy policy verification",
+      severity: "low",
+      uncertainty: "low",
+      branchIsolated: true,
+      rollbackAvailable: true,
+      testsAvailable: true,
+      testsPassing: true,
+      touchesProtectedArea: false,
+      externalSideEffects: false,
+      breakingChange: false,
+      diffLines: 20,
+    });
+    assert.equal(repairPolicy.decision, "AUTO_REPAIR_BRANCH");
+    assert.equal(repairPolicy.mayMerge, false);
+    assert.equal(repairPolicy.mayDeploy, false);
+
+    const productionPolicy = await callTool("assess_autonomy_action", {
+      action: "deploy",
+      projectName: "Remote production approval gate",
+      branchIsolated: true,
+      rollbackAvailable: true,
+      testsAvailable: true,
+      testsPassing: true,
+      projectInstructionsRead: true,
+      protectedPathsChecked: true,
+      changedPaths: ["src/example.js"],
+      protectedPaths: [],
+      diffLines: 1,
+    });
+    assert.equal(productionPolicy.decision, "REQUIRE_APPROVAL");
+    assert.equal(productionPolicy.mayDeploy, false);
 
     const qualityResult = await callTool("analyze_requirement_quality", {
       contract: {
@@ -264,7 +299,7 @@ async function run() {
 
     console.log(
       "Remote MCP verification passed: HTTPS health, D1 availability, unauthenticated 401, "
-      + "authenticated initialize, all 9 tools discovered, "
+      + "authenticated initialize, all 10 tools discovered, "
       + toolCalls + " tool calls, contract creation, requirement analysis, plan audit, "
       + "implementation review, delivery verification, persistent D1 search, and exact-ID deletion.",
     );

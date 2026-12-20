@@ -239,6 +239,7 @@ async function run() {
   assert.deepEqual(previousTools.tools.map((tool) => tool.name).sort(), names);
   assert.deepEqual(names, [
     "analyze_requirement_quality",
+    "assess_autonomy_action",
     "assess_project_readiness",
     "audit_implementation_plan",
     "create_project_contract",
@@ -293,6 +294,54 @@ async function run() {
   assert.equal(assessmentResult.status, "READY_FOR_IMPLEMENTATION");
   assert.equal(assessmentResult.planAudit.status, "READY_FOR_IMPLEMENTATION");
   assert.equal(assessmentResult.requirementQuality.readiness, "NO_HEURISTIC_ISSUES");
+
+  const autoRepairCall = await withTimeout(client.callTool({
+    name: "assess_autonomy_action",
+    arguments: {
+      action: "bug_fix",
+      projectName: "Autonomy policy MCP smoke test",
+      severity: "low",
+      uncertainty: "low",
+      branchIsolated: true,
+      rollbackAvailable: true,
+      testsAvailable: true,
+      testsPassing: true,
+      touchesProtectedArea: false,
+      externalSideEffects: false,
+      breakingChange: false,
+      projectInstructionsRead: true,
+      protectedPathsChecked: true,
+      changedPaths: ["src/example.js"],
+      protectedPaths: [],
+      diffLines: 12,
+    },
+  }), "assess_autonomy_action safe repair tool/call");
+  const autoRepairResult = parseToolJson(autoRepairCall, "assess_autonomy_action");
+  assert.equal(autoRepairResult.decision, "AUTO_REPAIR_BRANCH");
+  assert.equal(autoRepairResult.executionScope, "feature_branch");
+  assert.equal(autoRepairResult.mayWriteRepository, true);
+  assert.equal(autoRepairResult.mayMerge, false);
+  assert.equal(autoRepairResult.mayDeploy, false);
+
+  const deployGateCall = await withTimeout(client.callTool({
+    name: "assess_autonomy_action",
+    arguments: {
+      action: "deploy",
+      projectName: "Autonomy policy production gate",
+      branchIsolated: true,
+      rollbackAvailable: true,
+      testsAvailable: true,
+      testsPassing: true,
+      projectInstructionsRead: true,
+      protectedPathsChecked: true,
+      changedPaths: ["src/example.js"],
+      protectedPaths: [],
+      diffLines: 1,
+    },
+  }), "assess_autonomy_action production gate tool/call");
+  const deployGateResult = parseToolJson(deployGateCall, "assess_autonomy_action");
+  assert.equal(deployGateResult.decision, "REQUIRE_APPROVAL");
+  assert.equal(deployGateResult.mayDeploy, false);
 
   const qualityCall = await withTimeout(client.callTool({
     name: "analyze_requirement_quality",
@@ -444,7 +493,7 @@ async function run() {
   assert.equal(afterDeleteResult.storageAvailable, true);
   assert.equal(afterDeleteResult.lessons.some((lesson) => lesson.id === safeLessonResult.record.id), false);
 
-  console.log("MCP integration passed: auth gate, origin/CORS checks, token rotation, local D1 persistence, initialize, 9 tools discovered, 13 tool invocations, requirement quality analysis, advanced review, delivery gate, memory secret filter, and exact-ID deletion.");
+  console.log("MCP integration passed: auth gate, origin/CORS checks, token rotation, local D1 persistence, initialize, 10 tools discovered, 15 tool invocations, requirement quality analysis, advanced review, delivery gate, memory secret filter, and exact-ID deletion.");
 }
 
 async function cleanup() {

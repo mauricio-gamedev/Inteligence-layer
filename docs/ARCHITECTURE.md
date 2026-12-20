@@ -27,6 +27,7 @@ A stateless MCP server exposes deterministic quality tools to compatible clients
 - Responses include no-store and browser security headers. A declared Content-Length above the configured request limit is rejected; this is not a streaming body inspection mechanism.
 - The bearer-token mechanism is single-owner authentication, not OAuth 2.1, identity, per-user scopes, or public multi-user authorization. Rate limiting is not built into the Worker.
 - The `assess_project_readiness` tool composes the existing contract, quality, plan, optional review, and evidence gates without executing code or performing repository actions.
+- The `assess_autonomy_action` tool is a deterministic write-policy gate. It permits only read-only inspection or tightly bounded branch-only repairs after project instructions and protected paths are verified; it never executes changes, merges, deploys, or deletes.
 - Tool output is advisory; phrase and source/sink matching can produce false positives or miss multi-line flows. Advanced review does not build an AST, perform interprocedural taint analysis, prove authorization, inspect CVEs, or replace surrounding-source review and actual tests.
 - No external model API is called by the MVP.
 - Production deployment requires explicit Cloudflare configuration, a real D1 database UUID, and a Worker access-token secret. The committed all-zero D1 ID is a placeholder used for local development and is replaced in a temporary deployment-only config.

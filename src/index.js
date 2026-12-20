@@ -10,6 +10,7 @@ import {
 } from "./engine.js";
 import { analyzeRequirementQuality } from "./requirement-quality.js";
 import { assessProjectReadiness } from "./project-assessment.js";
+import { assessAutonomyAction } from "./autonomy-policy.js";
 import { deleteTechnicalLesson } from "./technical-memory.js";
 
 const requirementSchema = z.object({
@@ -321,6 +322,59 @@ function createServer(env) {
       }),
     },
     async (input) => textResult(assessProjectReadiness(input)),
+  );
+
+  server.registerTool(
+    "assess_autonomy_action",
+    {
+      description: "Evaluate whether a proposed project-maintenance action is read-only, eligible for a bounded feature-branch repair, approval-required, or blocked. The deterministic policy gate never edits repositories, runs tests, merges, deploys, or deletes resources.",
+      inputSchema: z.object({
+        action: z.enum([
+          "inspect",
+          "test",
+          "format",
+          "documentation_fix",
+          "mechanical_fix",
+          "bug_fix",
+          "dependency_update",
+          "configuration_change",
+          "security_change",
+          "architecture_change",
+          "database_migration",
+          "permission_change",
+          "public_api_change",
+          "secret_operation",
+          "native_runtime_change",
+          "performance_tuning",
+          "merge",
+          "deploy",
+          "delete",
+        ]),
+        projectName: z.string().trim().min(1).max(160),
+        severity: z.enum(["low", "medium", "high", "critical"]).optional(),
+        uncertainty: z.enum(["low", "medium", "high"]).optional(),
+        branchIsolated: z.boolean().optional(),
+        rollbackAvailable: z.boolean().optional(),
+        testsAvailable: z.boolean().optional(),
+        testsPassing: z.boolean().optional(),
+        touchesProtectedArea: z.boolean().optional(),
+        externalSideEffects: z.boolean().optional(),
+        breakingChange: z.boolean().optional(),
+        projectInstructionsRead: z.boolean().optional(),
+        protectedPathsChecked: z.boolean().optional(),
+        changedPaths: z.array(z.string().trim().min(1).max(500)).max(100).optional(),
+        protectedPaths: z.array(z.string().trim().min(1).max(500)).max(100).optional(),
+        touchesProtectedArea: z.boolean().optional(),
+        diffLines: z.number().int().min(0).max(10_000).optional(),
+      }),
+    },
+    async (input) => {
+      try {
+        return textResult(assessAutonomyAction(input));
+      } catch (error) {
+        return textResult({ error: error.message, type: "INVALID_AUTONOMY_ACTION" });
+      }
+    },
   );
 
   server.registerTool(

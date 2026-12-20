@@ -26,7 +26,7 @@ The smoke test applies the versioned migration to Wrangler's local D1 database, 
 2. Confirms unlisted browser origins and unapproved preflight headers receive HTTP 403 before MCP handling.
 3. Confirms an allowed CORS preflight succeeds and a real authenticated MCP request with that allowed Origin reaches the tools; response security headers are present.
 4. Connects using the official `@modelcontextprotocol/client` Streamable HTTP transport and verifies both current and previous token access during a rotation window.
-5. Runs MCP initialize, discovers all nine tools, exercises the combined readiness assessment, and calls project-contract creation, requirement-quality analysis, plan audit, implementation review, and delivery verification.
+5. Runs MCP initialize, discovers all ten tools, exercises the combined readiness assessment, and calls project-contract creation, requirement-quality analysis, plan audit, implementation review, and delivery verification.
 6. Verifies the advanced SQL injection, SSRF, and DOM XSS signals through the implementation-review tool.
 7. Confirms credential-like lesson text is blocked, then writes a unique safe lesson to local D1, verifies search read-back, deletes it by exact UUID, checks repeated deletion returns not found, and confirms the record is no longer searchable.
 8. Closes clients and the Worker and deletes the temporary token file.
@@ -74,8 +74,8 @@ The production deployment workflow runs `npm run test:remote` after publishing t
 
 1. The public health endpoint reports the expected service, healthy status, authentication enabled, and an available D1 binding.
 2. An unauthenticated MCP request is rejected with HTTP 401.
-3. The official Streamable HTTP MCP client completes the authenticated initialize handshake and discovers exactly eight tools.
-4. The contract, requirement-quality, plan-audit, implementation-review, and delivery-verification tools execute successfully.
+3. The official Streamable HTTP MCP client completes the authenticated initialize handshake and discovers exactly ten tools.
+4. The contract, requirement-quality, plan-audit, implementation-review, delivery-verification, and autonomy-policy tools execute successfully.
 5. The technical-memory search can read remote D1. A stable deployment-verification marker is read back, then a uniquely identified temporary lesson is written, searched, deleted by UUID, confirmed absent from search, and cleaned up.
 
 The remote test never prints or exposes the bearer token. It is separate from the local test: the local test uses ephemeral credentials and local D1, while this remote test verifies the actual deployed Cloudflare resources.
@@ -84,3 +84,8 @@ The remote test never prints or exposes the bearer token. It is separate from th
 ## D1 search pattern limits
 
 The technical-lesson search uses parameterized `instr(lower(column), lower(?))` substring checks rather than SQL `LIKE` patterns. This avoids Cloudflare D1's short LIKE/GLOB pattern-length limit and treats user-supplied `%` and `_` characters literally. The local integration test searches using the complete stored lesson text, including a literal percent sign.
+
+
+## Project Autopilot policy gate
+
+The deterministic `assess_autonomy_action` tool evaluates maintenance actions before repository writes. It permits read-only inspection/tests, allows only bounded low-risk repairs on isolated feature branches when rollback and validation requirements are satisfied, and requires approval for protected/security-sensitive/production actions. It never performs repository writes or authorizes merge, deployment, or deletion. Unit coverage is in `tests/autonomy-policy.test.js`; local and remote MCP smoke tests exercise both branch-only repair eligibility and the production approval gate.
