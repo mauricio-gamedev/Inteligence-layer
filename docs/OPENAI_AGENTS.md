@@ -72,7 +72,7 @@ This first milestone analyzes and plans. It does not automatically edit project 
 ## Data handling and tracing
 
 - Agent runs are stateless. Conversation history is not persisted by this endpoint.
-- The MCP transport uses Cloudflare's internal `ctx.exports` loopback binding, not a global `fetch()` to the Worker's public `workers.dev` URL.
+- The deployment entrypoint `src/worker.js` exports `InternalMcp`, a `WorkerEntrypoint` loopback class exposed through `ctx.exports`. The Agents SDK's Streamable HTTP client dispatches through that binding, not a global `fetch()` to the Worker's public `workers.dev` URL. The normal `src/index.js` handler performs the same bearer-token validation for the internal request.
 - The existing D1 technical lessons can be searched through the read-only MCP tool; agent conversations are not written to D1.
 - Tracing is disabled by default. Set `OPENAI_AGENTS_TRACING_ENABLED=true` only after deciding that trace export is acceptable for the project.
 - When tracing is enabled in Cloudflare Workers, the Worker schedules a manual trace flush before the runtime is torn down.
