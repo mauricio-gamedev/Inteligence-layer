@@ -51,7 +51,7 @@ Limits:
 2. **Requirements and Planning Specialist** — requirement quality, contract structure, plan coverage, and relevant stored technical lessons.
 3. **Engineering Quality Specialist** — supplied diff review, security heuristics, regression concerns, and evidence-based delivery checks.
 
-Specialists use `Agent.asTool()`. They share a Streamable HTTP connection to this Worker's MCP endpoint and authenticate with the existing `MCP_ACCESS_TOKEN`.
+Specialists use `Agent.asTool()`. They share a Streamable HTTP MCP client that dispatches through the Worker’s internal `ctx.exports.InternalMcp` loopback binding. The request retains the existing `MCP_ACCESS_TOKEN` check, but does not make a public network request back to the Worker.
 
 ## Tool permissions
 
@@ -72,6 +72,7 @@ This first milestone analyzes and plans. It does not automatically edit project 
 ## Data handling and tracing
 
 - Agent runs are stateless. Conversation history is not persisted by this endpoint.
+- The MCP transport uses Cloudflare's internal `ctx.exports` loopback binding, not a global `fetch()` to the Worker's public `workers.dev` URL.
 - The existing D1 technical lessons can be searched through the read-only MCP tool; agent conversations are not written to D1.
 - Tracing is disabled by default. Set `OPENAI_AGENTS_TRACING_ENABLED=true` only after deciding that trace export is acceptable for the project.
 - When tracing is enabled in Cloudflare Workers, the Worker schedules a manual trace flush before the runtime is torn down.
