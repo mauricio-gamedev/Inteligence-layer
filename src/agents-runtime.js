@@ -74,7 +74,7 @@ function buildUserInput({ task, projectContext }) {
   return sections.join("\n\n");
 }
 
-export async function runIntelligenceAgents({ env, requestUrl, input }) {
+export async function runIntelligenceAgents({ env, requestUrl, input, mcpFetcher }) {
   const runtimeStatus = getAgentRuntimeStatus(env);
   if (!runtimeStatus.ready) {
     throw new Error("AGENT_RUNTIME_NOT_READY");
@@ -90,6 +90,10 @@ export async function runIntelligenceAgents({ env, requestUrl, input }) {
     throw new Error("CREDENTIAL_LIKE_CONTENT_BLOCKED");
   }
 
+  if (!mcpFetcher || typeof mcpFetcher.fetch !== "function") {
+    throw new Error("INTERNAL_MCP_BINDING_UNAVAILABLE");
+  }
+
   const mcpServer = new MCPServerStreamableHttp({
     url: new URL("/mcp", requestUrl).toString(),
     name: "intelligence-layer-read-only",
@@ -99,6 +103,12 @@ export async function runIntelligenceAgents({ env, requestUrl, input }) {
       headers: {
         Authorization: "Bearer " + env.MCP_ACCESS_TOKEN,
       },
+    },
+    fetch: (input, init) => {
+      const internalRequest = input instanceof Request && init === undefined
+        ? input
+        : new Request(input, init);
+      return mcpFetcher.fetch(internalRequest);
     },
     toolFilter: (tool) => READ_ONLY_MCP_TOOLS.has(tool.name),
   });
