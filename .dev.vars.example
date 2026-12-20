@@ -4,3 +4,9 @@ MCP_PREVIOUS_ACCESS_TOKEN=
 MCP_ALLOWED_HOSTNAMES=
 MCP_ALLOWED_ORIGINS=https://your-exact-client.example
 MCP_MAX_REQUEST_BYTES=200000
+
+# Optional OpenAI Agents SDK runtime. Disabled by default; API use is billed separately.
+OPENAI_AGENTS_ENABLED=false
+OPENAI_AGENT_MODEL=replace-with-an-enabled-model
+OPENAI_API_KEY=
+OPENAI_AGENTS_TRACING_ENABLED=false

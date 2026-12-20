@@ -154,3 +154,15 @@ Version: `0.1.0`
 - Do not report a deployment as successful until the production workflow and remote smoke test both pass.
 - Never commit secrets or persist sensitive personal data in technical lessons.
 - Do not introduce paid model calls, broaden access, or weaken the release gate without explicit owner authorization.
+
+
+## Phase 5A — OpenAI Agents SDK foundation (feature branch)
+
+- Working branch: `feat/openai-agents-sdk-foundation`, based on main commit `5471d50123ee8623e793af1214edbd5580a04a7d`.
+- Added the official `@openai/agents` SDK alongside the existing Cloudflare `agents` package; the two packages serve different roles and are intentionally kept separate.
+- Added an opt-in `/agents/run` endpoint with one orchestrator and two specialist agents. The specialists call only an explicit read-only MCP allowlist; memory writes/deletes, GitHub writes, code execution, merge, and deployment are unavailable.
+- The route requires explicit `OPENAI_AGENTS_ENABLED=true`, `OPENAI_API_KEY`, and `OPENAI_AGENT_MODEL`; tracing is disabled unless explicitly enabled. Agent requests are bounded and passed through the existing credential-pattern scanner.
+- Agent conversations are not persisted. This phase is analysis/planning only and does not yet implement repository auto-correction.
+- Validation is pending CI and Worker dry-run. No API call, production deployment, repository merge, or D1 mutation was performed.
+
+- Transport refinement: the deployment entrypoint `src/worker.js` exports `InternalMcp` through `ctx.exports`; it forwards internal MCP requests to the Node-testable `src/index.js` handler, preserving normal bearer-token validation and avoiding a public self-fetch.

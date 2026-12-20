@@ -11,6 +11,14 @@ import {
 import { analyzeRequirementQuality } from "./requirement-quality.js";
 import { assessProjectReadiness } from "./project-assessment.js";
 import { deleteTechnicalLesson } from "./technical-memory.js";
+import {
+  AGENT_REQUEST_LIMIT_BYTES,
+  containsCredentialMaterial,
+  getAgentRuntimeStatus,
+  runIntelligenceAgents,
+  scheduleAgentTraceFlush,
+  validateAgentRequest,
+} from "./agents-runtime.js";
 
 const requirementSchema = z.object({
   id: z.string().trim().min(1).max(80),
@@ -162,13 +170,13 @@ function jsonError(message, status, origin = null, extraHeaders = {}) {
   }), origin);
 }
 
-function handlePreflight(request, origin, allowedOrigins) {
+function handlePreflight(request, origin, allowedOrigins, allowedMethods = CORS_METHODS) {
   if (!origin || !allowedOrigins.includes(origin)) {
     return jsonError("Origin is not allowed.", 403);
   }
 
   const requestedMethod = request.headers.get("Access-Control-Request-Method")?.toUpperCase();
-  if (!CORS_METHODS.includes(requestedMethod)) {
+  if (!allowedMethods.includes(requestedMethod)) {
     return jsonError("Requested CORS method is not allowed.", 403);
   }
 
@@ -183,7 +191,7 @@ function handlePreflight(request, origin, allowedOrigins) {
   return applySecurityHeaders(new Response(null, {
     status: 204,
     headers: {
-      "Access-Control-Allow-Methods": [...CORS_METHODS, "OPTIONS"].join(", "),
+      "Access-Control-Allow-Methods": [...allowedMethods, "OPTIONS"].join(", "),
       "Access-Control-Allow-Headers": "Accept, Authorization, Content-Type, Last-Event-ID, Mcp-Protocol-Version, Mcp-Session-Id",
       "Access-Control-Max-Age": "600",
       Vary: "Origin",
@@ -484,17 +492,25 @@ export default {
       }, { status: ready ? 200 : 503 }), origin);
     }
 
-    if (url.pathname !== "/mcp") {
+    const isMcpRoute = url.pathname === "/mcp";
+    const isAgentRoute = url.pathname === "/agents/run";
+    if (!isMcpRoute && !isAgentRoute) {
       return jsonError("Not found.", 404, origin);
     }
 
     if (request.method === "OPTIONS") {
-      return handlePreflight(request, origin, allowedOrigins);
+      return handlePreflight(
+        request,
+        origin,
+        allowedOrigins,
+        isAgentRoute ? ["POST"] : CORS_METHODS,
+      );
     }
 
-    if (!CORS_METHODS.includes(request.method)) {
+    const routeMethods = isAgentRoute ? ["POST"] : CORS_METHODS;
+    if (!routeMethods.includes(request.method)) {
       return jsonError("Method not allowed.", 405, origin, {
-        Allow: [...CORS_METHODS, "OPTIONS"].join(", "),
+        Allow: [...routeMethods, "OPTIONS"].join(", "),
       });
     }
 
@@ -507,7 +523,8 @@ export default {
     if (contentLength !== null && (!Number.isSafeInteger(contentLength) || contentLength < 0)) {
       return jsonError("Invalid Content-Length header.", 400, origin);
     }
-    if (contentLength !== null && contentLength > maxRequestBytes) {
+    const routeMaxBytes = isAgentRoute ? Math.min(maxRequestBytes, AGENT_REQUEST_LIMIT_BYTES) : maxRequestBytes;
+    if (contentLength !== null && contentLength > routeMaxBytes) {
       return jsonError("Request body is too large.", 413, origin);
     }
 
@@ -519,6 +536,71 @@ export default {
     const suppliedToken = parseBearerToken(request.headers.get("Authorization") ?? "");
     if (!(await matchesAnyBearerToken(suppliedToken, expectedTokens))) {
       return jsonError("Unauthorized.", 401, origin);
+    }
+
+    if (isAgentRoute) {
+      const agentStatus = getAgentRuntimeStatus(env);
+      if (!agentStatus.enabled) {
+        return jsonError("Agent runtime is disabled. Enable it explicitly before use.", 503, origin);
+      }
+      if (!agentStatus.apiKeyConfigured || !agentStatus.modelConfigured) {
+        return jsonError("Agent runtime is not configured. Set the OpenAI API key as a secret and configure an enabled model.", 503, origin);
+      }
+
+      const contentType = request.headers.get("Content-Type") ?? "";
+      if (!contentType.toLowerCase().startsWith("application/json")) {
+        return jsonError("Content-Type must be application/json.", 415, origin);
+      }
+
+      let rawBody;
+      try {
+        rawBody = await request.text();
+      } catch {
+        return jsonError("Unable to read agent request body.", 400, origin);
+      }
+      if (new TextEncoder().encode(rawBody).byteLength > routeMaxBytes) {
+        return jsonError("Agent request body is too large.", 413, origin);
+      }
+
+      let body;
+      try {
+        body = JSON.parse(rawBody);
+      } catch {
+        return jsonError("Agent request body must be valid JSON.", 400, origin);
+      }
+
+      const parsed = validateAgentRequest(body);
+      if (!parsed.success) {
+        return jsonError("Agent request does not match the expected schema.", 400, origin);
+      }
+      const inputText = [parsed.data.task, parsed.data.projectContext ?? ""].join("\n");
+      if (containsCredentialMaterial(inputText)) {
+        return jsonError("Credential-like content was blocked. Remove secrets before submitting project context.", 400, origin);
+      }
+
+      try {
+        const result = await runIntelligenceAgents({
+          env,
+          requestUrl: request.url,
+          input: parsed.data,
+          mcpFetcher: ctx.exports.InternalMcp,
+        });
+        return applySecurityHeaders(Response.json(result), origin);
+      } catch (error) {
+        const code = error instanceof Error ? error.message : "UNKNOWN_AGENT_ERROR";
+        if (code === "CREDENTIAL_LIKE_CONTENT_BLOCKED") {
+          return jsonError("Credential-like content was blocked. Remove secrets before submitting project context.", 400, origin);
+        }
+        if (code === "AGENT_RUNTIME_NOT_READY") {
+          return jsonError("Agent runtime is not ready.", 503, origin);
+        }
+        if (code === "INVALID_AGENT_REQUEST") {
+          return jsonError("Agent request does not match the expected schema.", 400, origin);
+        }
+        return jsonError("Agent execution failed. No repository changes were performed.", 502, origin);
+      } finally {
+        scheduleAgentTraceFlush(ctx, agentStatus.tracingEnabled);
+      }
     }
 
     const response = await getMcpHandler(env)(request, env, ctx);

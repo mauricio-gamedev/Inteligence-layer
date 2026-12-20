@@ -111,3 +111,53 @@ test("readiness rejects a malformed access-token configuration", async () => {
   assert.equal(response.status, 503);
   assert.equal((await response.json()).checks.authenticationConfigured, false);
 });
+
+
+function agentRequest({ method = "POST", authorization = "Bearer " + validToken } = {}) {
+  return new Request("https://intelligence-layer.example/agents/run", {
+    method,
+    headers: {
+      Authorization: authorization,
+      "Content-Type": "application/json",
+    },
+    body: method === "POST" ? JSON.stringify({ task: "Review project readiness." }) : undefined,
+  });
+}
+
+test("agent route requires bearer authentication before checking its feature gate", async () => {
+  const response = await worker.fetch(
+    agentRequest({ authorization: "" }),
+    { MCP_ACCESS_TOKEN: validToken },
+    {},
+  );
+
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "Unauthorized." });
+});
+
+test("agent route remains disabled and makes no API call by default", async () => {
+  const response = await worker.fetch(
+    agentRequest(),
+    {
+      MCP_ACCESS_TOKEN: validToken,
+      OPENAI_API_KEY: "configured-but-unused",
+      OPENAI_AGENT_MODEL: "gpt-test-model",
+      OPENAI_AGENTS_ENABLED: "false",
+    },
+    {},
+  );
+
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /disabled/i);
+});
+
+test("agent route requires explicit POST method", async () => {
+  const response = await worker.fetch(
+    agentRequest({ method: "GET" }),
+    { MCP_ACCESS_TOKEN: validToken, OPENAI_AGENTS_ENABLED: "true" },
+    {},
+  );
+
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get("Allow"), "POST, OPTIONS");
+});
