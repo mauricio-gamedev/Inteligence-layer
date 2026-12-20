@@ -309,6 +309,10 @@ async function run() {
       touchesProtectedArea: false,
       externalSideEffects: false,
       breakingChange: false,
+      projectInstructionsRead: true,
+      protectedPathsChecked: true,
+      changedPaths: ["src/example.js"],
+      protectedPaths: [],
       diffLines: 12,
     },
   }), "assess_autonomy_action safe repair tool/call");
@@ -328,6 +332,10 @@ async function run() {
       rollbackAvailable: true,
       testsAvailable: true,
       testsPassing: true,
+      projectInstructionsRead: true,
+      protectedPathsChecked: true,
+      changedPaths: ["src/example.js"],
+      protectedPaths: [],
       diffLines: 1,
     },
   }), "assess_autonomy_action production gate tool/call");
