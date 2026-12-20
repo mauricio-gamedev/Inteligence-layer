@@ -154,3 +154,21 @@ Version: `0.1.0`
 - Do not report a deployment as successful until the production workflow and remote smoke test both pass.
 - Never commit secrets or persist sensitive personal data in technical lessons.
 - Do not introduce paid model calls, broaden access, or weaken the release gate without explicit owner authorization.
+
+
+## Checkpoint correction — 2026-12-19
+
+- Latest verified `main` commit observed from GitHub: `5471d50123ee8623e793af1214edbd5580a04a7d`; main CI run #299 / `48148422383` completed successfully.
+- Phase 4A production run #15 / `48147860506` is recorded as completed successfully in open documentation-only PR #18; its body records deployed Worker version `cef9ed55-58fe-4162-b3c3-d90c5d14d280` and a successful authenticated nine-tool remote smoke test.
+- The earlier Phase 4A paragraph above that says approval is still pending is stale and superseded by this correction. PR #18 itself was still open when last inspected; its state is distinct from the completed production run.
+
+## Project Autopilot foundation — 2026-12-19
+
+- Feature branch: `feat/project-autopilot-foundation`, based on the verified `main` baseline `5471d50123ee8623e793af1214edbd5580a04a7d`.
+- Added deterministic `assess_autonomy_action` policy and MCP tool. It can return `AUTO_ALLOW_READ_ONLY`, `AUTO_REPAIR_BRANCH`, `REQUIRE_APPROVAL`, or `BLOCKED`; it never executes Git operations, merges, deploys, or deletes.
+- Automatic repairs are limited to low-severity, low-uncertainty, reversible changes of at most 200 changed lines, on an isolated feature branch, with relevant code tests passing and no external side effects.
+- Mutation is blocked until project instructions are read, protected paths/parameter rules are checked, and exact changed paths are supplied. Protected path matches require approval.
+- Added unit tests and expanded local/remote MCP smoke tests for the new tool. CI results are being checked after the final safety hardening.
+- Added `docs/PROJECT_AUTOPILOT_ARCHITECTURE.md` and `chatgpt-project/PROJECT_AUTOPILOT_PLAYBOOK.md`.
+- Added `config/project-registry.json`: Intelligence Layer is the initial bounded-write pilot; the other discovered repositories are read-only/unconfigured until their own instructions, checks, rollback, and protected areas are audited. Production and the Cloudflare D1 schema have not been changed.
+- No merge or deployment has been performed. Next step: finish CI, inspect the full branch diff, and open a review PR.
