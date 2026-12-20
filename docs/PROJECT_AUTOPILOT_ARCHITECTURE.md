@@ -21,6 +21,8 @@ Decisions:
 
 Every result keeps merge, deployment, and deletion permissions false.
 
+Before a repair can be eligible, the caller must confirm that `AGENTS.md` and project instructions were read, enumerate all changed repository-relative paths, confirm the project's protected paths and parameter rules were checked, and pass the exact changed/protected path lists. Parent-traversal and absolute paths are rejected; an exact protected path or any child path requires approval. Missing project instructions, protected-path verification, or changed paths blocks mutation.
+
 ## Five cooperating subsystems
 
 1. **Cognitive Planner** — turns a requested outcome into requirements, constraints, non-goals, and verifiable acceptance criteria. It reuses prior decisions and distinguishes fact, inference, and unknown.
